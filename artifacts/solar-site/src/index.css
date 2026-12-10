@@ -345,6 +345,50 @@
   .rail::-webkit-scrollbar { display: none; }
   .rail > * { scroll-snap-align: start; flex-shrink: 0; }
 
+  .check-list li {
+    display: grid;
+    grid-template-columns: 1.5rem 1fr;
+    gap: 0.75rem;
+    align-items: start;
+  }
+
+  .check-list li::before {
+    content: "";
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-top: 0.1em;
+    border-radius: 999px;
+    background: var(--ink)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E")
+      center / 62% no-repeat;
+  }
+
+  .tone-carvao .check-list li::before,
+  .check-list-light li::before {
+    background-color: var(--c-ambar);
+  }
+
+  /* Cartões de sistema empilhados: grudam e se sobrepõem ao rolar */
+  @media (min-width: 768px) {
+    html[data-motion="full"] .stack-card {
+      position: sticky;
+      top: calc(6.5rem + var(--stack-index, 0) * 1.5rem);
+    }
+  }
+
+  .faq-item summary {
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .faq-item summary::-webkit-details-marker { display: none; }
+
+  .faq-item .faq-plus {
+    transition: transform 0.4s var(--ease-out);
+  }
+
+  .faq-item[open] .faq-plus { transform: rotate(45deg); }
+
   /* ---------- Movimento ---------- */
   html[data-motion="full"] [data-reveal]:not(.is-in) {
     opacity: 0;

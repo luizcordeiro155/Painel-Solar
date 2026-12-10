@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { imageManifest } from "@/lib/imageManifest";
 import { resolveImage } from "@/lib/images";
 import { cn } from "@/lib/utils";
@@ -12,6 +12,8 @@ type PictureProps = {
   ratio?: string;
   /** Imagem acima da dobra: carrega já e com prioridade alta. */
   priority?: boolean;
+  /** Usada se a imagem principal falhar ao carregar (ex.: link externo fora do ar). */
+  fallbackSrc?: string;
   className?: string;
   imgClassName?: string;
   style?: CSSProperties;
@@ -23,12 +25,17 @@ export default function Picture({
   sizes = "100vw",
   ratio,
   priority = false,
+  fallbackSrc,
   className,
   imgClassName,
   style,
   ...rest
 }: PictureProps & Record<`data-${string}`, string | undefined>) {
-  const image = resolveImage(src ?? "", imageManifest);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => setFailed(false), [src]);
+
+  const image = resolveImage((failed && fallbackSrc) || src || "", imageManifest);
 
   return (
     <picture
@@ -47,6 +54,9 @@ export default function Picture({
           loading={priority ? "eager" : "lazy"}
           decoding={priority ? "sync" : "async"}
           fetchPriority={priority ? "high" : "auto"}
+          onError={() => {
+            if (fallbackSrc && !failed) setFailed(true);
+          }}
           className={cn("h-full w-full object-cover", imgClassName)}
         />
       )}

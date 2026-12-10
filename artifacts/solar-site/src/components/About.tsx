@@ -1,96 +1,83 @@
-import { motion } from "framer-motion";
-import { CheckCircle2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { useSiteContent, whatsappUrl } from "@/lib/siteContent";
+import { editAttr } from "@/lib/previewBridge";
+import { useSiteContent, useWhatsApp } from "@/lib/siteContent";
+import Arrow from "./Arrow";
+import Picture from "./Picture";
+import Section from "./Section";
+import SectionHead from "./SectionHead";
+import Reveal from "./motion/Reveal";
 
 export default function About() {
-  const content = useSiteContent();
-  const about = content?.about;
-  const contact = content?.contact;
-  const diferenciais = about?.diferenciais?.length
-    ? about.diferenciais
-    : [
-        "Equipamentos de alta qualidade com tecnologia avançada",
-        "Atendimento rápido, humanizado e sem burocracia",
-        "Técnicos certificados e experientes",
-        "Projetos personalizados para cada cliente",
-        "Suporte completo: do projeto à manutenção",
-        "Atendemos residências, comércios e condomínios",
-      ];
+  const { about, contact } = useSiteContent();
+  const whatsapp = useWhatsApp();
+  const diferenciais: string[] = Array.isArray(about?.diferenciais) ? about.diferenciais.filter(Boolean) : [];
 
-  const handleWhatsApp = () => {
-    window.open(
-      whatsappUrl(contact?.phoneRaw || "5531997544806", contact?.whatsappMessageSpecialist || contact?.whatsappMessage || "Olá! Gostaria de falar com um especialista da WM Soluções!"),
-      "_blank"
-    );
-  };
+  if (!about) return null;
 
   return (
-    <section id="sobre" className="py-24 bg-background">
-      <div className="container mx-auto px-4 md:px-6">
-        <div className="grid lg:grid-cols-2 gap-12 lg:gap-20 items-center">
-          <motion.div
-            initial={{ opacity: 0, x: -50 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, margin: "-100px" }}
-            transition={{ duration: 0.8 }}
-            className="relative"
-          >
-            <div className="relative rounded-2xl overflow-hidden shadow-2xl aspect-[4/3]">
-              <img
-                src={about?.image || "/about.png"}
-                alt={about?.imageAlt || "Equipe WM Soluções realizando instalação profissional de aquecedor solar"}
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
+    // Mesma cor de Benefícios: continua o bloco, sem "subir" sobre ele.
+    <Section id="sobre" tone="creme" edit="about" flat>
+      <div className="shell grid gap-12 lg:grid-cols-12 lg:items-center">
+        <div className="relative mx-auto w-full max-w-[32rem] lg:col-span-5 lg:max-w-none">
+          <Picture
+            src={about.image}
+            alt={about.imageAlt}
+            ratio="4/5"
+            sizes="(min-width: 1024px) 38vw, 90vw"
+            className="-rotate-2 rounded-[clamp(1.5rem,3vw,2.75rem)] border-2 border-ink bg-carvao"
+            imgClassName="parallax"
+            {...editAttr("about.image")}
+          />
+
+          {(about.badgeNumber || about.badgeText) && (
+            <div className="tone tone-sol absolute -bottom-6 -right-2 flex max-w-[14rem] rotate-3 flex-col gap-1 rounded-3xl border-2 border-carvao p-5 shadow-[6px_6px_0_0_var(--c-carvao)] sm:-right-6">
+              <span className="display text-5xl" {...editAttr("about.badgeNumber")}>
+                {about.badgeNumber}
+              </span>
+              <span className="text-sm font-semibold leading-snug" {...editAttr("about.badgeText")}>
+                {about.badgeText}
+              </span>
             </div>
+          )}
+        </div>
 
-            <div className="absolute -bottom-6 -right-6 md:-right-10 bg-card p-6 rounded-2xl shadow-xl border border-border max-w-[240px]">
-              <div className="text-4xl font-black text-primary mb-1">{about?.badgeNumber || "100%"}</div>
-              <div className="text-sm text-muted-foreground font-medium">
-                {about?.badgeText || "Focados na satisfação do cliente"}
-              </div>
-            </div>
-          </motion.div>
+        <div className="flex flex-col items-start gap-7 lg:col-span-7">
+          <SectionHead base="about" eyebrow={about.eyebrow} title={about.title} size="t-lg" />
 
-          <motion.div
-            initial={{ opacity: 0, x: 50 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, margin: "-100px" }}
-            transition={{ duration: 0.8, delay: 0.2 }}
-          >
-            <span className="inline-block text-sm font-semibold text-primary uppercase tracking-wider mb-3">
-              {about?.eyebrow || "Quem Somos"}
-            </span>
-            <h2 className="text-3xl md:text-4xl font-black mb-6 text-foreground leading-tight">
-              {about?.title || "Especialistas em aquecimento solar com tecnologia de ponta"}
-            </h2>
-            <p className="text-lg text-muted-foreground mb-4 leading-relaxed">
-              {about?.paragraph1 || "A WM Soluções é especializada na venda e instalação de aquecedores solares para banho e piscina. Trabalhamos com equipamentos de alta qualidade e tecnologia avançada, ideais para residências, comércios e condomínios."}
-            </p>
-            <p className="text-base text-muted-foreground mb-8 leading-relaxed">
-              {about?.paragraph2 || "Nosso compromisso vai além da instalação: oferecemos manutenção preventiva e corretiva, consultoria técnica personalizada e um atendimento ágil e humanizado que coloca o cliente sempre em primeiro lugar."}
-            </p>
+          <div className="flex flex-col gap-4">
+            {about.paragraph1 && (
+              <Reveal as="p" className="lead" {...editAttr("about.paragraph1")}>
+                {about.paragraph1}
+              </Reveal>
+            )}
+            {about.paragraph2 && (
+              <Reveal as="p" className="lead" delay={80} {...editAttr("about.paragraph2")}>
+                {about.paragraph2}
+              </Reveal>
+            )}
+          </div>
 
-            <ul className="space-y-3 mb-8">
-              {diferenciais.map((item: string, index: number) => (
-                <li key={index} className="flex items-start gap-3">
-                  <CheckCircle2 className="text-secondary mt-0.5 flex-shrink-0" size={20} />
-                  <span className="text-foreground font-medium text-sm md:text-base">{item}</span>
-                </li>
+          {diferenciais.length > 0 && (
+            <ul className="check-list grid gap-x-8 gap-y-3 font-medium sm:grid-cols-2" {...editAttr("about.diferenciais")}>
+              {diferenciais.map((item, index) => (
+                <li key={index}>{item}</li>
               ))}
             </ul>
+          )}
 
-            <Button
-              size="lg"
-              onClick={handleWhatsApp}
-              className="border-primary text-primary hover:bg-primary hover:text-white h-12 px-8 rounded-full transition-colors border bg-transparent"
+          {about.button && (
+            <a
+              href={whatsapp(contact?.whatsappMessageSpecialist)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-solid"
+              {...editAttr("about.button")}
             >
-              {about?.button || "Falar com um Especialista"}
-            </Button>
-          </motion.div>
+              {about.button}
+              <Arrow />
+            </a>
+          )}
         </div>
       </div>
-    </section>
+    </Section>
   );
 }
