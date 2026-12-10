@@ -196,3 +196,10 @@ export function telUrl(phoneRaw?: string) {
 
   return `tel:+${phoneRaw.replace(/\D/g, "")}`;
 }
+
+/** Link de WhatsApp pronto para um <a>: abre a conversa com a mensagem dada. */
+export function useWhatsApp() {
+  const contact = useSiteContent()?.contact;
+
+  return (message?: string) => whatsappUrl(contact?.phoneRaw, message || contact?.whatsappMessage);
+}

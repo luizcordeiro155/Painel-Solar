@@ -232,7 +232,7 @@
     line-height: 0.95;
   }
 
-  .t-hero { font-size: clamp(2.6rem, 8.4vw, 9.5rem); }
+  .t-hero { font-size: clamp(2.6rem, min(5.7vw, 10.4vh), 8rem); }
   .t-xl { font-size: clamp(2.25rem, 6.2vw, 6.5rem); }
   .t-lg { font-size: clamp(1.75rem, 3.6vw, 3.5rem); }
   .t-md { font-size: clamp(1.25rem, 2vw, 1.75rem); }
@@ -393,6 +393,21 @@
     outline-offset: 4px;
   }
 
+  /* Paralaxe e progresso ligados à rolagem, sem JavaScript (onde o navegador suporta) */
+  @supports (animation-timeline: view()) {
+    html[data-motion="full"] .parallax {
+      animation: parallax-y linear both;
+      animation-timeline: view();
+    }
+
+    html[data-motion="full"] .grow-y {
+      transform-origin: top;
+      animation: grow-y linear both;
+      animation-timeline: view();
+      animation-range: entry 30% exit 55%;
+    }
+  }
+
   .marquee {
     display: flex;
     overflow: hidden;
@@ -410,6 +425,14 @@
     animation: marquee var(--marquee-duration, 28s) linear infinite;
   }
 
+  .pop-in {
+    transform: rotate(var(--tilt, 0deg));
+  }
+
+  html[data-motion="full"] .pop-in {
+    animation: pop-in 0.8s var(--ease-out) var(--pop-delay, 0ms) both;
+  }
+
   .spin-slow { animation: spin-slow 60s linear infinite; }
 
   html[data-motion="lite"] .marquee-track,
@@ -424,6 +447,21 @@
 
 @keyframes marquee {
   to { transform: translate3d(calc(-100% - 2.5rem), 0, 0); }
+}
+
+@keyframes parallax-y {
+  from { transform: translate3d(0, -6%, 0) scale(1.14); }
+  to { transform: translate3d(0, 6%, 0) scale(1.14); }
+}
+
+@keyframes grow-y {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.9) rotate(var(--tilt, 0deg)); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1) rotate(var(--tilt, 0deg)); }
 }
 
 @keyframes spin-slow {
