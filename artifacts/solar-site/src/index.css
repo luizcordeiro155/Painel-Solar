@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 @import "tw-animate-css";
 @plugin "@tailwindcss/typography";
@@ -40,6 +39,17 @@
   --color-destructive-foreground: hsl(var(--destructive-foreground));
   --color-destructive-border: var(--destructive-border);
 
+  /* Paleta do redesign (editável pelo admin em theme.colors) */
+  --color-sol: var(--c-sol);
+  --color-ambar: var(--c-ambar);
+  --color-piscina: var(--c-piscina);
+  --color-creme: var(--c-creme);
+  --color-carvao: var(--c-carvao);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-line: var(--line);
+  --color-tone: var(--bg);
+
   --font-sans: var(--app-font-sans);
   --font-serif: var(--app-font-serif);
   --font-mono: var(--app-font-mono);
@@ -51,103 +61,87 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* LIGHT MODE */
 :root {
-  --app-font-sans: 'Plus Jakarta Sans', sans-serif;
-  --app-font-display: 'Outfit', sans-serif;
-  --radius: 0.75rem;
+  --app-font-sans: "Archivo Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --app-font-display: "Archivo Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --app-font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --app-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius: 1rem;
 
-  --background: 210 20% 98%;
-  --foreground: 222 47% 11%;
+  /* Paleta padrão; o provedor de conteúdo sobrescreve com theme.colors */
+  --c-sol: #ff5a1f;
+  --c-ambar: #ffc531;
+  --c-piscina: #1557ff;
+  --c-creme: #f5efe4;
+  --c-carvao: #17120e;
+  --ink-on-sol: #17120e;
+  --ink-on-ambar: #17120e;
+  --ink-on-piscina: #f5efe4;
+  --ink-on-creme: #17120e;
+  --ink-on-carvao: #f5efe4;
 
-  --card: 0 0% 100%;
-  --card-foreground: 222 47% 11%;
-  --card-border: 214 32% 91%;
+  --bg: var(--c-creme);
+  --ink: var(--ink-on-creme);
+  --ink-soft: color-mix(in srgb, var(--ink) 72%, transparent);
+  --line: color-mix(in srgb, var(--ink) 16%, transparent);
 
-  --popover: 0 0% 100%;
-  --popover-foreground: 222 47% 11%;
-  --popover-border: 214 32% 91%;
+  --sec-radius: clamp(1.5rem, 4vw, 3.5rem);
+  --sec-pad: clamp(4.5rem, 9vw, 9rem);
+  --gutter: clamp(1.25rem, 4vw, 4rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
-  --primary: 38 92% 50%;
-  --primary-foreground: 0 0% 100%;
-
-  --secondary: 160 84% 39%;
-  --secondary-foreground: 0 0% 100%;
-
-  --muted: 210 40% 96%;
-  --muted-foreground: 215 16% 47%;
-
-  --accent: 210 40% 96%;
-  --accent-foreground: 222 47% 11%;
-
-  --destructive: 0 84% 60%;
+  /* Tokens shadcn (components/ui) remapeados para a paleta nova */
+  --background: 39 46% 93%;
+  --foreground: 27 24% 7%;
+  --card: 40 50% 97%;
+  --card-foreground: 27 24% 7%;
+  --card-border: 36 24% 82%;
+  --popover: 40 50% 97%;
+  --popover-foreground: 27 24% 7%;
+  --popover-border: 36 24% 82%;
+  --primary: 16 100% 56%;
+  --primary-foreground: 27 24% 7%;
+  --secondary: 223 100% 54%;
+  --secondary-foreground: 39 46% 93%;
+  --muted: 38 32% 88%;
+  --muted-foreground: 27 10% 34%;
+  --accent: 43 100% 60%;
+  --accent-foreground: 27 24% 7%;
+  --destructive: 0 78% 46%;
   --destructive-foreground: 0 0% 100%;
-
-  --border: 214 32% 91%;
-  --input: 214 32% 91%;
-  --ring: 38 92% 50%;
-}
-
-.dark {
-  --background: 222 47% 11%;
-  --foreground: 210 40% 98%;
-
-  --card: 217 33% 17%;
-  --card-foreground: 210 40% 98%;
-  --card-border: 217 33% 25%;
-
-  --popover: 222 47% 11%;
-  --popover-foreground: 210 40% 98%;
-  --popover-border: 217 33% 17%;
-
-  --primary: 38 92% 50%;
-  --primary-foreground: 0 0% 100%;
-
-  --secondary: 160 84% 39%;
-  --secondary-foreground: 0 0% 100%;
-
-  --muted: 217 33% 17%;
-  --muted-foreground: 215 20.2% 65.1%;
-
-  --accent: 217 33% 17%;
-  --accent-foreground: 210 40% 98%;
-
-  --destructive: 0 62.8% 30.6%;
-  --destructive-foreground: 210 40% 98%;
-
-  --border: 217 33% 17%;
-  --input: 217 33% 17%;
-  --ring: 38 92% 50%;
+  --border: 36 24% 82%;
+  --input: 36 24% 78%;
+  --ring: 16 100% 56%;
 }
 
 @layer base {
   * {
     @apply border-border;
-    scroll-behavior: smooth;
     box-sizing: border-box;
   }
 
   html {
-    scroll-behavior: smooth;
     overflow-x: hidden;
-    width: 100%;
-    max-width: 100%;
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 5.5rem;
+    background: var(--c-carvao);
+  }
+
+  html[data-motion="full"] {
+    scroll-behavior: smooth;
   }
 
   body {
     @apply font-sans antialiased bg-background text-foreground;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    overflow-x: hidden;
-    width: 100%;
-    max-width: 100%;
-    position: relative;
+    min-height: 100dvh;
+    font-size: 1rem;
+    line-height: 1.55;
   }
 
   #root {
-    overflow-x: hidden;
-    width: 100%;
-    max-width: 100%;
+    overflow-x: clip;
   }
 
   img,
@@ -157,24 +151,291 @@
     max-width: 100%;
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     font-family: var(--font-display);
   }
 
-  ::-webkit-scrollbar {
-    width: 6px;
+  :focus-visible {
+    outline: 3px solid var(--ink, currentColor);
+    outline-offset: 3px;
+    border-radius: 6px;
   }
 
-  ::-webkit-scrollbar-track {
-    background: hsl(var(--background));
+  ::selection {
+    background: var(--c-carvao);
+    color: var(--c-ambar);
+  }
+}
+
+@layer components {
+  /* ---------- Estrutura ---------- */
+  .shell {
+    width: 100%;
+    max-width: 1600px;
+    margin-inline: auto;
+    padding-left: max(var(--gutter), env(safe-area-inset-left));
+    padding-right: max(var(--gutter), env(safe-area-inset-right));
   }
 
-  ::-webkit-scrollbar-thumb {
-    background: hsl(var(--primary) / 0.4);
+  .tone-sol { --bg: var(--c-sol); --ink: var(--ink-on-sol); }
+  .tone-ambar { --bg: var(--c-ambar); --ink: var(--ink-on-ambar); }
+  .tone-piscina { --bg: var(--c-piscina); --ink: var(--ink-on-piscina); }
+  .tone-creme { --bg: var(--c-creme); --ink: var(--ink-on-creme); }
+  .tone-carvao { --bg: var(--c-carvao); --ink: var(--ink-on-carvao); }
+
+  .tone {
+    --ink-soft: color-mix(in srgb, var(--ink) 72%, transparent);
+    --line: color-mix(in srgb, var(--ink) 16%, transparent);
+    background: var(--bg);
+    color: var(--ink);
+  }
+
+  /* Cada seção "sobe" sobre a anterior com cantos arredondados */
+  .sec {
+    position: relative;
+    padding-top: var(--sec-pad);
+    padding-bottom: calc(var(--sec-pad) + var(--sec-radius));
+    margin-top: calc(-1 * var(--sec-radius));
+    border-radius: var(--sec-radius) var(--sec-radius) 0 0;
+  }
+
+  .sec-flat {
+    margin-top: 0;
+    border-radius: 0;
+    padding-top: 0;
+  }
+
+  /* ---------- Tipografia ---------- */
+  .display {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-stretch: 112%;
+    text-transform: uppercase;
+    line-height: 0.92;
+    letter-spacing: -0.025em;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+  }
+
+  .accent {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 400;
+    font-stretch: 100%;
+    text-transform: none;
+    letter-spacing: -0.015em;
+    line-height: 0.95;
+  }
+
+  .t-hero { font-size: clamp(2.6rem, 8.4vw, 9.5rem); }
+  .t-xl { font-size: clamp(2.25rem, 6.2vw, 6.5rem); }
+  .t-lg { font-size: clamp(1.75rem, 3.6vw, 3.5rem); }
+  .t-md { font-size: clamp(1.25rem, 2vw, 1.75rem); }
+
+  .lead {
+    font-size: clamp(1.05rem, 1.35vw, 1.35rem);
+    line-height: 1.5;
+    color: var(--ink-soft);
+    max-width: 44em;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .eyebrow::before {
+    content: "";
+    width: 0.6em;
+    height: 0.6em;
     border-radius: 999px;
+    background: currentColor;
   }
 
-  ::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--primary) / 0.7);
+  /* ---------- Botões ---------- */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75em;
+    min-height: 3.5rem;
+    padding: 0.9rem 1.6rem;
+    border-radius: 999px;
+    font-weight: 750;
+    font-size: 0.95rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    line-height: 1.1;
+    text-align: center;
+    border: 2px solid var(--ink);
+    transition: transform 0.35s var(--ease-out), background-color 0.25s, color 0.25s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .btn-solid { background: var(--ink); color: var(--bg); }
+  .btn-ghost { background: transparent; color: var(--ink); }
+
+  .btn .btn-arrow {
+    transition: transform 0.35s var(--ease-out);
+    flex-shrink: 0;
+  }
+
+  @media (hover: hover) {
+    .btn:hover { transform: translateY(-3px); }
+    .btn:hover .btn-arrow { transform: translateX(5px); }
+    .btn-ghost:hover { background: var(--ink); color: var(--bg); }
+  }
+
+  .btn:active { transform: scale(0.97); }
+
+  /* ---------- Peças ---------- */
+  .sticker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.55em 1em;
+    border-radius: 999px;
+    border: 2px solid var(--ink);
+    font-size: 0.8rem;
+    font-weight: 750;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    background: var(--bg);
+    color: var(--ink);
+  }
+
+  .card {
+    border-radius: clamp(1.25rem, 2.2vw, 2rem);
+    border: 1.5px solid var(--line);
+    padding: clamp(1.25rem, 2.2vw, 2.25rem);
+  }
+
+  .outline-num {
+    color: transparent;
+    -webkit-text-stroke: 1.5px var(--ink);
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-stretch: 112%;
+    line-height: 0.8;
+  }
+
+  .rail {
+    display: flex;
+    gap: clamp(0.875rem, 1.6vw, 1.5rem);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: max(var(--gutter), env(safe-area-inset-left));
+    padding-inline: max(var(--gutter), env(safe-area-inset-left));
+    padding-bottom: 0.5rem;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .rail::-webkit-scrollbar { display: none; }
+  .rail > * { scroll-snap-align: start; flex-shrink: 0; }
+
+  /* ---------- Movimento ---------- */
+  html[data-motion="full"] [data-reveal]:not(.is-in) {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0);
+  }
+
+  html[data-motion="lite"] [data-reveal]:not(.is-in) {
+    opacity: 0;
+  }
+
+  [data-reveal] {
+    transition:
+      opacity 0.7s var(--ease-out) var(--reveal-delay, 0ms),
+      transform 0.9s var(--ease-out) var(--reveal-delay, 0ms);
+  }
+
+  .line-mask {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 0.08em;
+    margin-bottom: -0.08em;
+  }
+
+  .line-mask > span { display: block; }
+
+  html[data-motion="full"] .split:not(.is-in) .line-mask > span {
+    transform: translate3d(0, 105%, 0);
+  }
+
+  .split .line-mask > span {
+    transition: transform 1s var(--ease-out) var(--line-delay, 0ms);
+  }
+
+  /* No modo prévia do admin o conteúdo está sempre visível */
+  html[data-preview] [data-reveal],
+  html[data-preview] .split .line-mask > span {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  html[data-preview] [data-edit] { cursor: pointer; }
+
+  html[data-preview] [data-edit]:hover {
+    outline: 2px dashed currentColor;
+    outline-offset: 4px;
+  }
+
+  .marquee {
+    display: flex;
+    overflow: hidden;
+    user-select: none;
+    gap: 2.5rem;
+  }
+
+  .marquee-track {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 2.5rem;
+    min-width: 100%;
+    justify-content: space-around;
+    animation: marquee var(--marquee-duration, 28s) linear infinite;
+  }
+
+  .spin-slow { animation: spin-slow 60s linear infinite; }
+
+  html[data-motion="lite"] .marquee-track,
+  html[data-motion="lite"] .spin-slow {
+    animation: none;
+  }
+
+  html[data-motion="lite"] .marquee { flex-wrap: wrap; justify-content: center; }
+  html[data-motion="lite"] .marquee-track[aria-hidden="true"] { display: none; }
+  html[data-motion="lite"] .marquee-track { flex-wrap: wrap; justify-content: center; }
+}
+
+@keyframes marquee {
+  to { transform: translate3d(calc(-100% - 2.5rem), 0, 0); }
+}
+
+@keyframes spin-slow {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
   }
 }
