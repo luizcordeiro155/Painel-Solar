@@ -1,0 +1,4 @@
+
+# imagens otimizadas geradas no build
+public/_img/
+src/generated/image-manifest.json

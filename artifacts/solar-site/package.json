@@ -4,12 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --config vite.config.ts --host 0.0.0.0",
-    "build": "vite build --config vite.config.ts",
-    "build:vercel": "vite build --config vite.config.vercel.ts",
+    "dev": "pnpm run images && vite --config vite.config.ts --host 0.0.0.0",
+    "build": "pnpm run images && vite build --config vite.config.ts",
+    "build:vercel": "pnpm run images && vite build --config vite.config.vercel.ts",
     "serve": "vite preview --config vite.config.ts --host 0.0.0.0",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "images": "node scripts/optimize-images.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
