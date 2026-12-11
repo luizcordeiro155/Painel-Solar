@@ -30,15 +30,22 @@ export default function Services() {
   // Em telas largas a rolagem vertical vira horizontal: os sistemas passam um a um.
   useScrollScene(
     sceneRef,
-    ({ gsap }, root) => {
+    ({ gsap, ScrollTrigger }, root) => {
       const media = gsap.matchMedia();
 
       media.add("(min-width: 1024px)", () => {
         const track = root.querySelector<HTMLElement>(".rail");
         if (!track) return;
 
+        const overflow = () => Math.max(0, track.scrollWidth - window.innerWidth);
+
+        // A cena dura exatamente o que falta rolar para o lado; se tudo já cabe, não prende.
+        const measure = () => root.style.setProperty("--scene-h", `calc(100svh + ${overflow()}px)`);
+        measure();
+        ScrollTrigger.addEventListener("refreshInit", measure);
+
         gsap.to(track, {
-          x: () => -Math.max(0, track.scrollWidth - window.innerWidth),
+          x: () => -overflow(),
           ease: "none",
           scrollTrigger: {
             trigger: root,
@@ -48,6 +55,11 @@ export default function Services() {
             invalidateOnRefresh: true,
           },
         });
+
+        return () => {
+          ScrollTrigger.removeEventListener("refreshInit", measure);
+          root.style.removeProperty("--scene-h");
+        };
       });
 
       return () => media.revert();
@@ -82,7 +94,6 @@ export default function Services() {
           ref={sceneRef}
           data-pin="lg"
           className="scene mt-12 lg:mt-0"
-          style={{ "--scene-h": `calc(100svh + ${systems.length * 55}vw)` } as CSSProperties}
         >
           <div className="scene-pin flex !min-h-0 flex-col justify-center gap-8 lg:gap-10">
             {services?.systemsTitle && (

@@ -419,8 +419,10 @@
     gap: clamp(0.875rem, 1.6vw, 1.5rem);
     overflow-x: auto;
     scroll-snap-type: x mandatory;
-    scroll-padding-inline: max(var(--gutter), env(safe-area-inset-left));
-    padding-inline: max(var(--gutter), env(safe-area-inset-left));
+    /* Alinha o começo do trilho com o miolo da página, inclusive em telas ultralargas */
+    --rail-pad: max(var(--gutter), env(safe-area-inset-left), calc((100vw - 1600px) / 2 + var(--gutter)));
+    scroll-padding-inline: var(--rail-pad);
+    padding-inline: var(--rail-pad);
     padding-bottom: 0.5rem;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
