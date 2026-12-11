@@ -4,6 +4,7 @@ import Glow from "./Glow";
 import Picture from "./Picture";
 import Section from "./Section";
 import SectionHead from "./SectionHead";
+import ReadText from "./motion/ReadText";
 import Reveal from "./motion/Reveal";
 
 export default function About() {
@@ -43,10 +44,13 @@ export default function About() {
         <div className="flex flex-col gap-7 lg:col-span-7">
           <SectionHead base="about" eyebrow={about.eyebrow} title={about.title} size="t-lg" />
 
-          <Reveal delay={120} className="flex flex-col gap-4 text-[1.05rem] text-suave">
-            {about.paragraph1 && <p {...editAttr("about.paragraph1")}>{about.paragraph1}</p>}
-            {about.paragraph2 && <p {...editAttr("about.paragraph2")}>{about.paragraph2}</p>}
-          </Reveal>
+          <ReadText text={about.paragraph1} {...editAttr("about.paragraph1")} />
+
+          {about.paragraph2 && (
+            <Reveal delay={120} as="p" className="text-[1.05rem] text-suave" {...editAttr("about.paragraph2")}>
+              {about.paragraph2}
+            </Reveal>
+          )}
 
           {diferenciais.length > 0 && (
             <Reveal

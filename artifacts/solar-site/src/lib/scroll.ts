@@ -93,6 +93,7 @@ export function initSpotlight() {
 
   let frame = 0;
   let last: PointerEvent | null = null;
+  let current: HTMLElement | null = null;
 
   window.addEventListener(
     "pointermove",
@@ -102,12 +103,23 @@ export function initSpotlight() {
 
       frame = requestAnimationFrame(() => {
         frame = 0;
-        const target = (last?.target as Element | null)?.closest?.<HTMLElement>(".spot");
+        const target = (last?.target as Element | null)?.closest?.<HTMLElement>(".spot") ?? null;
+
+        // Saiu do cartão: ele volta a ficar reto.
+        if (current && current !== target) {
+          current.style.removeProperty("--rx");
+          current.style.removeProperty("--ry");
+        }
+        current = target;
         if (!target || !last) return;
 
         const rect = target.getBoundingClientRect();
+        const x = (last.clientX - rect.left) / rect.width;
+        const y = (last.clientY - rect.top) / rect.height;
         target.style.setProperty("--mx", `${last.clientX - rect.left}px`);
         target.style.setProperty("--my", `${last.clientY - rect.top}px`);
+        target.style.setProperty("--rx", `${((0.5 - y) * 5).toFixed(2)}deg`);
+        target.style.setProperty("--ry", `${((x - 0.5) * 6).toFixed(2)}deg`);
       });
     },
     { passive: true },

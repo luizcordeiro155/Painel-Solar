@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import About from "@/components/About";
+import Band from "@/components/Band";
 import Benefits from "@/components/Benefits";
 import Contact from "@/components/Contact";
 import FAQ from "@/components/FAQ";
@@ -28,6 +29,7 @@ export default function HomeRest() {
     <>
       <Heat />
       <About />
+      <Band />
       <Services />
       <Offer />
       <Benefits />

@@ -147,7 +147,7 @@ export default function Footer() {
         </div>
       </div>
 
-      <BrandMark part1={brand?.namePart1} part2={brand?.namePart2} />
+      <BrandMark logo={brand?.logo} part1={brand?.namePart1} part2={brand?.namePart2} />
     </footer>
   );
 }

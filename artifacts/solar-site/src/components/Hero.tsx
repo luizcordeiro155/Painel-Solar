@@ -6,6 +6,7 @@ import Glow from "./Glow";
 import HeroLogo from "./HeroLogo";
 import Picture from "./Picture";
 import SplitTitle from "./motion/SplitTitle";
+import WordBand from "./motion/WordBand";
 
 /**
  * Cena de abertura: a logo oficial da WM Solares ao lado do título. Ao rolar,
@@ -21,28 +22,38 @@ export default function Hero() {
   useScrollScene(sceneRef, ({ gsap }, root) => {
     const q = gsap.utils.selector(root);
 
+    const logo = root.querySelector<HTMLElement>(".hero-logo-image");
+    const stage = root.querySelector<HTMLElement>(".hero-stage");
+    // Distância da logo até o centro do palco (recalculada a cada redimensionamento).
+    const toCenter = (axis: "x" | "y") => () => {
+      if (!logo || !stage) return 0;
+      return axis === "x"
+        ? stage.clientWidth / 2 - (logo.offsetLeft + logo.offsetWidth / 2)
+        : stage.clientHeight / 2 - (logo.offsetTop + logo.offsetHeight / 2);
+    };
+
     gsap
       .timeline({
         defaults: { ease: "none" },
-        scrollTrigger: {
-          trigger: root,
-          start: "top top",
-          end: "bottom bottom",
-          scrub: true,
-        },
+        scrollTrigger: { trigger: root, start: "top top", end: "bottom bottom", scrub: true, invalidateOnRefresh: true },
       })
-      .to(q(".hero-copy"), { yPercent: -10, autoAlpha: 0, duration: 0.22 }, 0.03)
+      .to(q(".hero-copy"), { yPercent: -10, autoAlpha: 0, duration: 0.16 }, 0.02)
       .to(q(".hero-horizon"), { yPercent: -28, scale: 1.25, duration: 0.6 }, 0)
+      // A logo vai para o centro e cresce; os letreiros passam por trás em sentidos opostos.
+      .to(q(".hero-logo-image"), { x: toCenter("x"), y: toCenter("y"), scale: 1.22, ease: "power2.inOut", duration: 0.3 }, 0.03)
+      .to(q(".hero-words"), { opacity: 1, duration: 0.1 }, 0.22)
+      .fromTo(q(".hero-words-a"), { xPercent: 6 }, { xPercent: -42, duration: 0.6 }, 0.06)
+      .fromTo(q(".hero-words-b"), { xPercent: -48 }, { xPercent: 0, duration: 0.6 }, 0.06)
       .fromTo(
         q(".hero-photo"),
         { yPercent: 118, rotateX: 34, scale: 0.72 },
-        { yPercent: 0, rotateX: 0, scale: 1, ease: "power2.out", duration: 0.46 },
-        0.34,
+        { yPercent: 0, rotateX: 0, scale: 1, ease: "power2.out", duration: 0.42 },
+        0.42,
       )
-      .to(q(".hero-logo-image"), { scale: 1.5, yPercent: -18, rotate: -6, ease: "power1.in", duration: 0.4 }, 0.02)
-      .to(q(".hero-logo-image"), { autoAlpha: 0, duration: 0.14 }, 0.3)
-      .fromTo(q(".hero-photo-img"), { scale: 1.25 }, { scale: 1, duration: 0.5 }, 0.34)
-      .fromTo(q(".hero-photo-caption > *"), { y: 40, autoAlpha: 0 }, { y: 0, autoAlpha: 1, stagger: 0.04, duration: 0.14 }, 0.76);
+      .to(q(".hero-logo-image"), { scale: 1.9, autoAlpha: 0, ease: "power1.in", duration: 0.16 }, 0.5)
+      .to(q(".hero-words"), { opacity: 0, duration: 0.14 }, 0.56)
+      .fromTo(q(".hero-photo-img"), { scale: 1.25 }, { scale: 1, duration: 0.46 }, 0.42)
+      .fromTo(q(".hero-photo-caption > *"), { y: 40, autoAlpha: 0 }, { y: 0, autoAlpha: 1, stagger: 0.04, duration: 0.12 }, 0.8);
   });
 
   const caption = (
@@ -71,7 +82,7 @@ export default function Hero() {
       data-section="hero"
       data-pin=""
       className="scene"
-      style={{ "--scene-h": "280svh" } as CSSProperties}
+      style={{ "--scene-h": "330svh" } as CSSProperties}
     >
       <div className="scene-pin hero-stage flex flex-col overflow-hidden">
         <div className="dots" />
@@ -80,6 +91,12 @@ export default function Hero() {
           strength={0.42}
           className="hero-horizon pulse-glow -bottom-[70vmin] left-[62%] h-[150vmin] w-[190vmin] -translate-x-1/2"
         />
+
+        {/* Letreiros gigantes que cruzam o palco por trás da logo (só no modo completo) */}
+        <div className="hero-words only-full" aria-hidden="true">
+          <WordBand words={[hero?.titleLine1, hero?.titleLine1].filter(Boolean) as string[]} className="hero-words-a" />
+          <WordBand words={[hero?.titleLine2, hero?.titleLine2].filter(Boolean) as string[]} className="hero-words-b" />
+        </div>
 
         <HeroLogo logo={brand?.logo} alt={brand?.name} />
 
@@ -103,7 +120,7 @@ export default function Hero() {
 
           {hero?.description && (
             <p
-              className="lead pop-in max-w-[34em] lg:max-w-[min(34em,46vw)]"
+              className="hero-desc lead pop-in max-w-[34em] lg:max-w-[min(34em,46vw)]"
               style={{ "--pop-delay": "350ms" } as CSSProperties}
               {...editAttr("hero.description")}
             >
