@@ -1,217 +1,177 @@
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { X, ZoomIn, ChevronLeft, ChevronRight } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { editAttr } from "@/lib/previewBridge";
+import { lockScroll } from "@/lib/scroll";
 import { useSiteContent } from "@/lib/siteContent";
+import Picture from "./Picture";
+import Section from "./Section";
+import SectionHead from "./SectionHead";
+import Reveal from "./motion/Reveal";
 
-const fallbackProjects = [
-  {
-    src: "/gallery-1.png",
-    alt: "Instalação de aquecedor solar residencial com tubos a vácuo",
-    label: "Sistema a Vácuo — Residencial",
-  },
-  {
-    src: "/gallery-2.png",
-    alt: "Coletores solares planos instalados em residência moderna",
-    label: "Sistema Convencional — Residencial",
-  },
-  {
-    src: "/gallery-3.png",
-    alt: "Aquecimento solar de piscina com coletores no telhado",
-    label: "Aquecimento de Piscina",
-  },
-  {
-    src: "/gallery-4.png",
-    alt: "Sistema solar em condomínio com múltiplos coletores organizados",
-    label: "Sistema Solar — Condomínio",
-  },
-  {
-    src: "/gallery-5.png",
-    alt: "Detalhe dos tubos a vácuo do sistema de aquecimento solar",
-    label: "Detalhe — Tubos a Vácuo",
-  },
-  {
-    src: "/gallery-6.png",
-    alt: "Aquecimento solar instalado em estabelecimento comercial",
-    label: "Sistema Solar — Comercial",
-  },
-];
+type Project = { src?: string; alt?: string; label?: string };
 
-function fallbackSrc(index: number) {
-  return fallbackProjects[index % fallbackProjects.length]?.src || "/gallery-1.png";
+/** Fotos locais usadas quando um link externo da galeria sai do ar. */
+function localFallback(index: number) {
+  return `/gallery-${(index % 6) + 1}.png`;
 }
 
-function GalleryImage({
-  src,
-  fallback,
-  alt,
-  className,
-}: {
-  src?: string;
-  fallback: string;
-  alt: string;
-  className: string;
-}) {
-  const [currentSrc, setCurrentSrc] = useState(src || fallback);
-
+function Chevron({ flip = false }: { flip?: boolean }) {
   return (
-    <img
-      src={currentSrc}
-      alt={alt}
-      className={className}
-      loading="lazy"
-      decoding="async"
-      onError={() => {
-        if (currentSrc !== fallback) setCurrentSrc(fallback);
-      }}
-    />
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={flip ? "rotate-180" : undefined}
+    >
+      <path d="M9 5l7 7-7 7" />
+    </svg>
   );
 }
 
-export default function Gallery() {
-  const content = useSiteContent();
-  const gallery = content?.gallery;
-  const projects = gallery?.projects?.length ? gallery.projects : fallbackProjects;
-  const [lightbox, setLightbox] = useState<number | null>(null);
+const ROUND_BUTTON =
+  "flex h-12 w-12 items-center justify-center rounded-full border border-linha bg-white/5 transition-colors hover:bg-white/15";
 
-  const prev = () =>
-    setLightbox((i) => (i !== null ? (i - 1 + projects.length) % projects.length : null));
-  const next = () =>
-    setLightbox((i) => (i !== null ? (i + 1) % projects.length : null));
+export default function Gallery() {
+  const { gallery } = useSiteContent();
+  const projects: Project[] = Array.isArray(gallery?.projects)
+    ? gallery.projects.filter((project: Project) => project?.src)
+    : [];
+  const railRef = useRef<HTMLUListElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState<number | null>(null);
+  const isOpen = open !== null;
+
+  const step = useCallback(
+    (delta: number) =>
+      setOpen((current) => (current === null ? current : (current + delta + projects.length) % projects.length)),
+    [projects.length],
+  );
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    lockScroll(true);
+    dialogRef.current?.querySelector<HTMLElement>("button")?.focus();
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(null);
+      if (event.key === "ArrowRight") step(1);
+      if (event.key === "ArrowLeft") step(-1);
+    }
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      lockScroll(false);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isOpen, step]);
+
+  function slide(direction: number) {
+    const rail = railRef.current;
+    rail?.scrollBy({ left: direction * rail.clientWidth * 0.7, behavior: "smooth" });
+  }
+
+  if (!gallery || !projects.length) return null;
+
+  const current = open !== null ? projects[open] : null;
 
   return (
-    <section id="galeria" className="py-24 bg-background">
-      <div className="container mx-auto px-4 md:px-6">
-        <div className="text-center max-w-3xl mx-auto mb-14">
-          <motion.span
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            className="inline-block text-sm font-semibold text-primary uppercase tracking-wider mb-3"
-          >
-            {gallery?.eyebrow || "Projetos Realizados"}
-          </motion.span>
-          <motion.h2
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-3xl md:text-4xl font-black mb-4 text-foreground"
-          >
-            {gallery?.title || "Nossos Trabalhos"}
-          </motion.h2>
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.1 }}
-            className="text-lg text-muted-foreground"
-          >
-            {gallery?.description || "Cada instalação é única. Veja alguns dos projetos que entregamos com qualidade e profissionalismo."}
-          </motion.p>
-        </div>
+    <Section tone="chumbo" id="galeria" edit="gallery">
+      <div className="hairline absolute inset-x-0 top-0" />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {projects.map((project: any, index: number) => {
-            const localFallback = fallbackSrc(index);
-            const alt = project.alt || project.label || "Projeto realizado";
-
-            return (
-              <motion.div
-                key={`${project.src || localFallback}-${index}`}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-50px" }}
-                transition={{ duration: 0.5, delay: index * 0.08 }}
-                className="group relative rounded-2xl overflow-hidden aspect-[4/3] cursor-pointer shadow-md hover:shadow-xl transition-shadow duration-300 bg-slate-100"
-                onClick={() => setLightbox(index)}
-                data-testid={`gallery-item-${index}`}
-              >
-                <GalleryImage
-                  src={project.src}
-                  fallback={localFallback}
-                  alt={alt}
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                <div className="absolute bottom-0 left-0 right-0 p-5 translate-y-4 group-hover:translate-y-0 opacity-0 group-hover:opacity-100 transition-all duration-300">
-                  <p className="text-white font-bold text-sm md:text-base">{project.label}</p>
-                </div>
-                <div className="absolute top-4 right-4 bg-white/90 rounded-full p-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 scale-75 group-hover:scale-100">
-                  <ZoomIn size={18} className="text-slate-800" />
-                </div>
-              </motion.div>
-            );
-          })}
+      <div className="shell mb-12 flex flex-wrap items-end justify-between gap-8">
+        <SectionHead base="gallery" eyebrow={gallery.eyebrow} title={gallery.title} description={gallery.description} />
+        <div className="hidden gap-2 sm:flex">
+          <button type="button" className={ROUND_BUTTON} aria-label={gallery.prevLabel || "Anterior"} onClick={() => slide(-1)}>
+            <Chevron flip />
+          </button>
+          <button type="button" className={ROUND_BUTTON} aria-label={gallery.nextLabel || "Próximo"} onClick={() => slide(1)}>
+            <Chevron />
+          </button>
         </div>
       </div>
 
-      <AnimatePresence>
-        {lightbox !== null && projects[lightbox] && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[200] bg-black/90 flex items-center justify-center p-4"
-            onClick={() => setLightbox(null)}
-          >
-            <button
-              className="absolute top-5 right-5 bg-white/10 hover:bg-white/20 text-white rounded-full p-2.5 transition-colors z-10"
-              onClick={() => setLightbox(null)}
-              aria-label={gallery?.closeLabel || "Fechar"}
-            >
-              <X size={24} />
-            </button>
-
-            <button
-              className="absolute left-3 md:left-6 bg-white/10 hover:bg-white/20 text-white rounded-full p-3 transition-colors z-10"
-              onClick={(e) => { e.stopPropagation(); prev(); }}
-              aria-label={gallery?.prevLabel || "Anterior"}
-            >
-              <ChevronLeft size={28} />
-            </button>
-
-            <motion.div
-              key={lightbox}
-              initial={{ opacity: 0, scale: 0.92 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.92 }}
-              transition={{ duration: 0.25 }}
-              className="max-w-5xl w-full mx-14 md:mx-20"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <GalleryImage
-                src={projects[lightbox].src}
-                fallback={fallbackSrc(lightbox)}
-                alt={projects[lightbox].alt || projects[lightbox].label || "Projeto realizado"}
-                className="w-full max-h-[80vh] object-contain rounded-xl shadow-2xl"
-              />
-              <p className="text-center text-white/80 mt-4 text-sm font-medium">
-                {projects[lightbox].label}
-              </p>
-            </motion.div>
-
-            <button
-              className="absolute right-3 md:right-6 bg-white/10 hover:bg-white/20 text-white rounded-full p-3 transition-colors z-10"
-              onClick={(e) => { e.stopPropagation(); next(); }}
-              aria-label={gallery?.nextLabel || "Próximo"}
-            >
-              <ChevronRight size={28} />
-            </button>
-
-            <div className="absolute bottom-6 flex gap-2 justify-center">
-              {projects.map((_: any, i: number) => (
-                <button
-                  key={i}
-                  onClick={(e) => { e.stopPropagation(); setLightbox(i); }}
-                  className={`w-2 h-2 rounded-full transition-all ${
-                    i === lightbox ? "bg-primary w-5" : "bg-white/40"
-                  }`}
-                  aria-label={`${gallery?.imageLabelPrefix || "Imagem"} ${i + 1}`}
+      <Reveal>
+        <ul ref={railRef} className="rail" {...editAttr("gallery.projects")}>
+          {projects.map((project, index) => (
+            <li key={index} className="w-[min(78vw,26rem)] lg:w-[clamp(22rem,27vw,32rem)]">
+              <button
+                type="button"
+                onClick={() => setOpen(index)}
+                className="group relative block w-full overflow-hidden rounded-[clamp(1.25rem,2vw,2rem)] border border-linha text-left"
+                aria-label={`${gallery.imageLabelPrefix || "Imagem"} ${index + 1}: ${project.label || project.alt || ""}`}
+              >
+                <Picture
+                  src={project.src}
+                  fallbackSrc={localFallback(index)}
+                  alt={project.alt}
+                  sizes="(min-width: 1024px) 27vw, 78vw"
+                  ratio="4/5"
+                  imgClassName="transition-transform duration-[1.2s] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06]"
                 />
-              ))}
+                <span className="absolute inset-0 bg-[linear-gradient(180deg,transparent_45%,color-mix(in_oklab,var(--c-fundo)_92%,transparent))]" />
+                {project.label && (
+                  <span className="absolute inset-x-5 bottom-5 text-[1.05rem] font-semibold leading-snug">
+                    {project.label}
+                  </span>
+                )}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Reveal>
+
+      {current && open !== null && (
+        <div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label={current.label || current.alt || gallery.title}
+          data-lenis-prevent
+          className="fixed inset-0 z-[100] flex flex-col bg-[color-mix(in_oklab,var(--c-fundo)_96%,transparent)] p-4 sm:p-8"
+        >
+          <div className="flex items-center justify-between gap-4 pb-4">
+            <p className="text-suave">
+              {open + 1} / {projects.length}
+              {current.label ? `: ${current.label}` : ""}
+            </p>
+            <button type="button" className={ROUND_BUTTON} aria-label={gallery.closeLabel || "Fechar"} onClick={() => setOpen(null)}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          </div>
+
+          <div className="relative flex min-h-0 flex-1 items-center justify-center" onClick={() => setOpen(null)}>
+            <Picture
+              key={open}
+              src={current.src}
+              fallbackSrc={localFallback(open)}
+              alt={current.alt}
+              sizes="100vw"
+              priority
+              className="h-full w-full"
+              imgClassName="!object-contain"
+            />
+          </div>
+
+          {projects.length > 1 && (
+            <div className="flex justify-center gap-3 pt-4">
+              <button type="button" className={ROUND_BUTTON} aria-label={gallery.prevLabel || "Anterior"} onClick={() => step(-1)}>
+                <Chevron flip />
+              </button>
+              <button type="button" className={ROUND_BUTTON} aria-label={gallery.nextLabel || "Próximo"} onClick={() => step(1)}>
+                <Chevron />
+              </button>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </section>
+          )}
+        </div>
+      )}
+    </Section>
   );
 }

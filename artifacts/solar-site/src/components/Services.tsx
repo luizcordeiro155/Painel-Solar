@@ -1,189 +1,195 @@
-import { motion } from "framer-motion";
-import { Home, Building2, Users, Wrench, ClipboardCheck, Headphones, Waves, Zap, ArrowRight } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { useSiteContent, whatsappUrl } from "@/lib/siteContent";
+import { useRef, type CSSProperties } from "react";
+import { editAttr } from "@/lib/previewBridge";
+import { useScrollScene } from "@/lib/scroll";
+import { useSiteContent, useWhatsApp } from "@/lib/siteContent";
+import Glow from "./Glow";
+import Section from "./Section";
+import SectionHead from "./SectionHead";
+import Reveal from "./motion/Reveal";
 
-const systemIcons = [Zap, Zap, Waves];
-const serviceIcons = [Wrench, ClipboardCheck, Headphones];
-const segmentIcons = [Home, Building2, Users];
+type System = { title?: string; description?: string; tag?: string; button?: string };
+type Specialized = { title?: string; description?: string };
+
+/** Cada sistema ganha o seu próprio mundo de cor, sempre dentro da paleta. */
+const WORLDS = [
+  "var(--c-sol)",
+  "var(--c-agua)",
+  "color-mix(in oklab, var(--c-agua) 40%, #1fd6c4)",
+  "var(--c-ouro)",
+];
 
 export default function Services() {
-  const content = useSiteContent();
-  const servicesContent = content?.services;
-  const contact = content?.contact;
+  const { services, contact } = useSiteContent();
+  const whatsapp = useWhatsApp();
+  const sceneRef = useRef<HTMLDivElement>(null);
 
-  const handleWhatsApp = () => {
-    window.open(
-      whatsappUrl(contact?.phoneRaw || "5531997544806", contact?.whatsappMessageServices || contact?.whatsappMessage || "Olá! Gostaria de saber mais sobre os sistemas de aquecimento solar!"),
-      "_blank"
-    );
-  };
+  const segments: string[] = Array.isArray(services?.segments) ? services.segments.filter(Boolean) : [];
+  const systems: System[] = Array.isArray(services?.systems) ? services.systems : [];
+  const specialized: Specialized[] = Array.isArray(services?.specialized) ? services.specialized : [];
 
-  const systems = servicesContent?.systems?.length
-    ? servicesContent.systems
-    : [
-        {
-          title: "Sistema Convencional",
-          description: "Solução mais difundida no mercado. Utiliza coletores planos e boiler para aquecer a água de forma eficiente e econômica, ideal para quem busca boa relação custo-benefício.",
-          tag: "Mais popular",
-          button: "Saiba mais",
-        },
-        {
-          title: "Sistema a Vácuo",
-          description: "Tecnologia premium com tubos de vácuo que maximizam a captação de calor mesmo em dias nublados ou frios. Maior eficiência energética e desempenho superior em qualquer clima.",
-          tag: "Alta eficiência",
-          button: "Saiba mais",
-        },
-        {
-          title: "Aquecimento de Piscinas",
-          description: "Mantenha sua piscina na temperatura ideal o ano todo com coletores solares especializados. Conforto e economia em uma solução sustentável para piscinas residenciais e comerciais.",
-          tag: "Conforto e lazer",
-          button: "Saiba mais",
-        },
-      ];
+  // Em telas largas a rolagem vertical vira horizontal: os sistemas passam um a um.
+  useScrollScene(
+    sceneRef,
+    ({ gsap, ScrollTrigger }, root) => {
+      const media = gsap.matchMedia();
 
-  const specialized = servicesContent?.specialized?.length
-    ? servicesContent.specialized
-    : [
-        {
-          title: "Instalação Profissional",
-          description: "Equipe técnica certificada realiza a instalação com segurança, rapidez e acabamento impecável. Do projeto à entrega, cuidamos de tudo.",
-        },
-        {
-          title: "Manutenção Preventiva e Corretiva",
-          description: "Garantimos a longevidade e a eficiência do seu sistema com visitas de manutenção programadas e atendimento rápido em caso de falhas.",
-        },
-        {
-          title: "Consultoria Técnica Personalizada",
-          description: "Analisamos o seu perfil de consumo, o espaço disponível e o orçamento para indicar o sistema ideal para a sua necessidade.",
-        },
-      ];
+      media.add("(min-width: 1024px)", () => {
+        const track = root.querySelector<HTMLElement>(".rail");
+        if (!track) return;
 
-  const segments = servicesContent?.segments?.length
-    ? servicesContent.segments
-    : ["Residencial", "Comercial", "Condomínios"];
+        const overflow = () => Math.max(0, track.scrollWidth - window.innerWidth);
+
+        // A cena dura exatamente o que falta rolar para o lado; se tudo já cabe, não prende.
+        const measure = () => root.style.setProperty("--scene-h", `calc(100svh + ${overflow()}px)`);
+        measure();
+        ScrollTrigger.addEventListener("refreshInit", measure);
+
+        gsap.to(track, {
+          x: () => -overflow(),
+          ease: "none",
+          scrollTrigger: {
+            trigger: root,
+            start: "top top",
+            end: "bottom bottom",
+            scrub: true,
+            invalidateOnRefresh: true,
+          },
+        });
+
+        return () => {
+          ScrollTrigger.removeEventListener("refreshInit", measure);
+          root.style.removeProperty("--scene-h");
+        };
+      });
+
+      return () => media.revert();
+    },
+    [systems.length],
+  );
 
   return (
-    <section id="servicos" className="py-24 bg-slate-50 dark:bg-slate-900/50">
-      <div className="container mx-auto px-4 md:px-6">
-        <div className="text-center max-w-3xl mx-auto mb-6">
-          <motion.span
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            className="inline-block text-sm font-semibold text-primary uppercase tracking-wider mb-3"
-          >
-            {servicesContent?.eyebrow || "Nossas Soluções"}
-          </motion.span>
-          <motion.h2
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-3xl md:text-4xl font-black mb-4 text-foreground"
-          >
-            {servicesContent?.title || "Sistemas e Serviços Completos"}
-          </motion.h2>
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.1 }}
-            className="text-lg text-muted-foreground"
-          >
-            {servicesContent?.description || "Atendemos todos os perfis: desde uma residência familiar até grandes condomínios e estabelecimentos comerciais."}
-          </motion.p>
-        </div>
+    <Section id="servicos" edit="services" className="!pb-0">
+      <Glow color="var(--c-agua)" strength={0.16} className="-right-[30vmin] top-0 h-[120vmin] w-[120vmin]" />
 
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="flex justify-center gap-3 flex-wrap mb-14"
-        >
-          {segments.map((label: string, index: number) => {
-            const Icon = segmentIcons[index] || Home;
-
-            return (
-              <div key={label} className="flex items-center gap-2 bg-primary/10 text-primary border border-primary/20 px-4 py-2 rounded-full text-sm font-semibold">
-                <Icon size={22} />
-                {label}
-              </div>
-            );
-          })}
-        </motion.div>
-
-        <h3 className="text-xl font-bold text-foreground mb-6 text-center">
-          {servicesContent?.systemsTitle || "Tipos de Sistema"}
-        </h3>
-        <div className="grid md:grid-cols-3 gap-6 mb-14">
-          {systems.map((item: any, index: number) => {
-            const Icon = systemIcons[index] || Zap;
-
-            return (
-              <motion.div
-                key={item.title || index}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-50px" }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-              >
-                <Card className="h-full border-2 border-border/50 bg-card hover:border-primary/40 hover:shadow-xl transition-all duration-300 group">
-                  <CardContent className="p-6 flex flex-col h-full">
-                    <div className="flex items-start justify-between mb-4">
-                      <div className="bg-primary/10 p-3 rounded-xl text-primary group-hover:bg-primary group-hover:text-white transition-colors">
-                        <Icon size={28} />
-                      </div>
-                      <span className="text-xs font-bold text-primary bg-primary/10 px-3 py-1 rounded-full">
-                        {item.tag}
-                      </span>
-                    </div>
-                    <h3 className="text-xl font-bold mb-3 text-foreground">{item.title}</h3>
-                    <p className="text-muted-foreground text-sm leading-relaxed flex-1 mb-4">{item.description}</p>
-                    <Button
-                      variant="ghost"
-                      className="w-full justify-between group/btn hover:bg-primary hover:text-white"
-                      onClick={handleWhatsApp}
-                    >
-                      {item.button || "Saiba mais"}
-                      <ArrowRight className="group-hover/btn:translate-x-1 transition-transform" size={16} />
-                    </Button>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            );
-          })}
-        </div>
-
-        <h3 className="text-xl font-bold text-foreground mb-6 text-center">
-          {servicesContent?.specializedTitle || "Serviços Especializados"}
-        </h3>
-        <div className="grid md:grid-cols-3 gap-6">
-          {specialized.map((item: any, index: number) => {
-            const Icon = serviceIcons[index] || Wrench;
-
-            return (
-              <motion.div
-                key={item.title || index}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-50px" }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-              >
-                <Card className="h-full border border-border/50 bg-card hover:shadow-md transition-all duration-300 group">
-                  <CardContent className="p-6">
-                    <div className="bg-secondary/10 p-3 rounded-xl text-secondary w-fit mb-4 group-hover:bg-secondary group-hover:text-white transition-colors">
-                      <Icon size={28} />
-                    </div>
-                    <h3 className="text-lg font-bold mb-2 text-foreground">{item.title}</h3>
-                    <p className="text-muted-foreground text-sm leading-relaxed">{item.description}</p>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            );
-          })}
-        </div>
+      <div className="shell flex flex-col gap-8">
+        <SectionHead
+          base="services"
+          eyebrow={services?.eyebrow}
+          title={services?.title}
+          description={services?.description}
+        />
+        {segments.length > 0 && (
+          <Reveal as="ul" delay={200} className="flex flex-wrap gap-2" {...editAttr("services.segments")}>
+            {segments.map((segment, index) => (
+              <li key={`${segment}-${index}`} className="chip">
+                {segment}
+              </li>
+            ))}
+          </Reveal>
+        )}
       </div>
-    </section>
+
+      {systems.length > 0 && (
+        <div
+          ref={sceneRef}
+          data-pin="lg"
+          className="scene mt-12 lg:mt-0"
+        >
+          <div className="scene-pin flex !min-h-0 flex-col justify-center gap-8 lg:gap-10">
+            {services?.systemsTitle && (
+              <h3 className="shell display t-lg" {...editAttr("services.systemsTitle")}>
+                {services.systemsTitle}
+              </h3>
+            )}
+
+            <ul className="rail" {...editAttr("services.systems")}>
+              {systems.map((system, index) => (
+                <li
+                  key={index}
+                  className="relative flex min-h-[26rem] w-[min(86vw,46rem)] flex-col justify-between gap-10 overflow-hidden rounded-[clamp(1.5rem,2.6vw,2.5rem)] border border-linha p-[clamp(1.5rem,3vw,3rem)] lg:h-[min(62svh,36rem)] lg:w-[min(64vw,60rem)]"
+                  style={
+                    {
+                      "--world": WORLDS[index % WORLDS.length],
+                      background:
+                        "radial-gradient(120% 130% at 100% 0%, color-mix(in oklab, var(--world) 62%, var(--c-fundo)), color-mix(in oklab, var(--world) 20%, var(--c-fundo)) 46%, var(--s1) 82%)",
+                    } as CSSProperties
+                  }
+                >
+                  {/* Astro do mundo: uma esfera de luz na cor do sistema */}
+                  <div
+                    aria-hidden="true"
+                    className="float-slow pointer-events-none absolute -right-[8%] -top-[18%] aspect-square w-[52%] rounded-full"
+                    style={{
+                      animationDelay: `${index * -3}s`,
+                      background:
+                        "radial-gradient(circle at 35% 30%, color-mix(in oklab, var(--world) 40%, white), var(--world) 48%, color-mix(in oklab, var(--world) 55%, black))",
+                      boxShadow: "0 0 120px 30px color-mix(in oklab, var(--world) 45%, transparent)",
+                    }}
+                  />
+
+                  {system?.tag ? (
+                    <p className="chip relative w-fit" {...editAttr(`services.systems.${index}.tag`)}>
+                      {system.tag}
+                    </p>
+                  ) : (
+                    <span />
+                  )}
+
+                  <div className="relative flex max-w-[34rem] flex-col gap-4">
+                    <h4
+                      className="display text-[clamp(2rem,4.2vw,4.25rem)]"
+                      {...editAttr(`services.systems.${index}.title`)}
+                    >
+                      {system?.title}
+                    </h4>
+                    <p
+                      className="text-[1.05rem] leading-relaxed text-texto/85"
+                      {...editAttr(`services.systems.${index}.description`)}
+                    >
+                      {system?.description}
+                    </p>
+                    {system?.button && (
+                      <a
+                        href={whatsapp(
+                          `${contact?.whatsappMessageServices || ""} ${system?.title ? `(${system.title})` : ""}`.trim(),
+                        )}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn btn-ghost mt-2 w-fit !bg-fundo/40"
+                        {...editAttr(`services.systems.${index}.button`)}
+                      >
+                        {system.button}
+                      </a>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+
+      {specialized.length > 0 && (
+        <div className="shell flex flex-col gap-10 py-[var(--sec-pad)]">
+          {services?.specializedTitle && (
+            <Reveal as="h3" className="display t-lg" {...editAttr("services.specializedTitle")}>
+              {services.specializedTitle}
+            </Reveal>
+          )}
+          <ul className="grid gap-4 md:grid-cols-3" {...editAttr("services.specialized")}>
+            {specialized.map((item, index) => (
+              <Reveal as="li" key={index} delay={index * 90} className="panel spot flex flex-col gap-3">
+                <h4 className="display t-md" {...editAttr(`services.specialized.${index}.title`)}>
+                  {item?.title}
+                </h4>
+                <p className="text-suave" {...editAttr(`services.specialized.${index}.description`)}>
+                  {item?.description}
+                </p>
+              </Reveal>
+            ))}
+          </ul>
+        </div>
+      )}
+    </Section>
   );
 }

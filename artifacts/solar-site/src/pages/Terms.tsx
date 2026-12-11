@@ -41,24 +41,24 @@ export default function Terms() {
   ];
 
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-200 px-4 py-16">
-      <div className="max-w-4xl mx-auto">
-        <a href="/" className="text-primary hover:underline">{legal?.back || "← Voltar ao site"}</a>
+    <main className="min-h-screen bg-fundo text-texto px-5 py-16 sm:py-24">
+      <div className="max-w-3xl mx-auto">
+        <a href="/" className="text-ouro underline-offset-4 hover:underline">{legal?.back || "← Voltar ao site"}</a>
 
-        <h1 className="text-4xl font-black text-white mt-8 mb-6">{terms?.title || "Termos de Uso"}</h1>
+        <h1 className="display t-xl mt-8 mb-8">{terms?.title || "Termos de Uso"}</h1>
 
-        <div className="space-y-6 text-slate-300 leading-relaxed">
+        <div className="space-y-6 text-suave leading-relaxed">
           <p>
             {terms?.intro || "Ao acessar e utilizar o site da WM Soluções Aquecedores Solares, você concorda com estes Termos de Uso."}
           </p>
 
           {sections.map((section: any, index: number) => (
             <div key={section.title || index}>
-              <h2 className="text-2xl font-bold text-white">{section.title}</h2>
+              <h2 className="display t-md text-texto">{section.title}</h2>
               <p>
                 {section.text}{" "}
                 {index === sections.length - 1 && (
-                  <a className="text-primary hover:underline" href={`mailto:${contact?.email || "wmsolucoessolar@gmail.com"}`}>
+                  <a className="text-ouro underline-offset-4 hover:underline" href={`mailto:${contact?.email || "wmsolucoessolar@gmail.com"}`}>
                     {contact?.email || "wmsolucoessolar@gmail.com"}
                   </a>
                 )}
@@ -66,7 +66,7 @@ export default function Terms() {
             </div>
           ))}
 
-          <p className="text-sm text-slate-500 pt-8">
+          <p className="text-sm text-suave/70 pt-8">
             {legal?.lastUpdate || "Última atualização: 2026."}
           </p>
         </div>

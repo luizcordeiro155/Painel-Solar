@@ -1,36 +1,23 @@
-import Navbar from "@/components/Navbar";
+import { lazy, Suspense } from "react";
 import Hero from "@/components/Hero";
-import About from "@/components/About";
-import Services from "@/components/Services";
-import Offer from "@/components/Offer";
-import Benefits from "@/components/Benefits";
-import HowItWorks from "@/components/HowItWorks";
+import Navbar from "@/components/Navbar";
 import Numbers from "@/components/Numbers";
-import Gallery from "@/components/Gallery";
-import Testimonials from "@/components/Testimonials";
-import FAQ from "@/components/FAQ";
-import Contact from "@/components/Contact";
-import Footer from "@/components/Footer";
 import WhatsAppButton from "@/components/WhatsAppButton";
+
+// Tudo abaixo da dobra vem em um pedaço separado, carregado sob demanda.
+const HomeRest = lazy(() => import("./HomeRest"));
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-background font-sans selection:bg-primary/30">
+    <div className="min-h-screen font-sans">
       <Navbar />
       <main>
         <Hero />
         <Numbers />
-        <Services />
-        <Offer />
-        <Benefits />
-        <About />
-        <HowItWorks />
-        <Gallery />
-        <Testimonials />
-        <FAQ />
-        <Contact />
+        <Suspense fallback={<div className="min-h-[100svh]" aria-hidden="true" />}>
+          <HomeRest />
+        </Suspense>
       </main>
-      <Footer />
       <WhatsAppButton />
     </div>
   );

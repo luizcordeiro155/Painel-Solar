@@ -1,9 +1,15 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import builtContent from "virtual:site-content";
+import { withDefaults } from "./contentDefaults";
+import { PREVIEW_MODE, parsePreviewMessage, type PreviewMessage } from "./previewBridge";
+import { themeVars } from "./theme";
 
 export type SiteContent = Record<string, any>;
 
-const SiteContentContext = createContext<SiteContent | null>(null);
+const INITIAL_CONTENT: SiteContent = withDefaults(builtContent);
+
+const SiteContentContext = createContext<SiteContent>(INITIAL_CONTENT);
 
 const SITE_URL = "https://www.wmsolares.com.br";
 
@@ -90,29 +96,81 @@ function applyRouteSeo() {
 }
 
 export function SiteContentProvider({ children }: { children: ReactNode }) {
-  const [content, setContent] = useState<SiteContent | null>(null);
+  const [content, setContent] = useState<SiteContent>(INITIAL_CONTENT);
 
   useEffect(() => {
-    let mounted = true;
-
     applyRouteSeo();
+  }, []);
+
+  // Paleta editável: theme.colors vira variáveis CSS.
+  useEffect(() => {
+    const vars = themeVars(content?.theme?.colors);
+    const style = document.documentElement.style;
+    Object.entries(vars).forEach(([name, value]) => style.setProperty(name, value));
+  }, [content?.theme?.colors]);
+
+  // Site normal: confere em segundo plano se há conteúdo mais novo que o do build.
+  useEffect(() => {
+    if (PREVIEW_MODE) return;
+
+    let mounted = true;
 
     fetch(`/site-content.json?v=${Date.now()}`, { cache: "no-store" })
       .then((res) => {
-        if (!res.ok) {
-          throw new Error("Erro ao carregar conteúdo do site");
-        }
-
+        if (!res.ok) throw new Error("Erro ao carregar conteúdo do site");
         return res.json();
       })
       .then((data) => {
         if (!mounted) return;
-        setContent(data);
+        const next = withDefaults(data);
+        setContent((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
       })
       .catch(console.error);
 
     return () => {
       mounted = false;
+    };
+  }, []);
+
+  // Prévia do admin: recebe o rascunho por postMessage e avisa cliques.
+  useEffect(() => {
+    if (!PREVIEW_MODE) return;
+
+    const origin = window.location.origin;
+
+    function onMessage(event: MessageEvent) {
+      const message = parsePreviewMessage(event, origin);
+      if (!message) return;
+
+      if (message.type === "wm-preview:content") {
+        setContent(withDefaults(message.content));
+      } else if (message.type === "wm-preview:focus") {
+        document
+          .querySelector(`[data-section="${CSS.escape(message.section)}"]`)
+          ?.scrollIntoView({ block: "start" });
+      }
+    }
+
+    function onClick(event: MouseEvent) {
+      const target = (event.target as Element | null)?.closest?.("[data-edit]");
+      event.preventDefault();
+      event.stopPropagation();
+      if (!target) return;
+
+      const message: PreviewMessage = {
+        type: "wm-preview:edit",
+        path: target.getAttribute("data-edit") || "",
+      };
+      window.parent.postMessage(message, origin);
+    }
+
+    window.addEventListener("message", onMessage);
+    document.addEventListener("click", onClick, true);
+    window.parent.postMessage({ type: "wm-preview:ready" } satisfies PreviewMessage, origin);
+
+    return () => {
+      window.removeEventListener("message", onMessage);
+      document.removeEventListener("click", onClick, true);
     };
   }, []);
 
@@ -123,7 +181,7 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export function useSiteContent() {
+export function useSiteContent(): SiteContent {
   return useContext(SiteContentContext);
 }
 
@@ -137,4 +195,11 @@ export function telUrl(phoneRaw?: string) {
   if (!phoneRaw) return "#";
 
   return `tel:+${phoneRaw.replace(/\D/g, "")}`;
+}
+
+/** Link de WhatsApp pronto para um <a>: abre a conversa com a mensagem dada. */
+export function useWhatsApp() {
+  const contact = useSiteContent()?.contact;
+
+  return (message?: string) => whatsappUrl(contact?.phoneRaw, message || contact?.whatsappMessage);
 }
