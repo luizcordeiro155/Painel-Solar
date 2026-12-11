@@ -42,7 +42,7 @@ export default function HeroLogo({ logo, alt }: { logo?: string; alt?: string })
   if (!logo) return null;
 
   return (
-    <div className="hero-logo pointer-events-none absolute inset-0">
+    <div className="hero-logo pointer-events-none">
       <div className="hero-logo-image">
         <div className="hero-logo-rays" aria-hidden="true" />
         <div ref={tiltRef} className="hero-logo-tilt">
