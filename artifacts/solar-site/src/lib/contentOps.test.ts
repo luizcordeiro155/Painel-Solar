@@ -3,6 +3,8 @@ import {
   PENDING_IMAGE_PREFIX,
   addItem,
   blankLike,
+  hasPendingImage,
+  publishPendingImages,
   collectChanges,
   getAt,
   isImageKey,
@@ -95,5 +97,33 @@ describe("isImageKey", () => {
   it("reconhece os campos de imagem", () => {
     expect(["src", "image", "background", "logo", "favicon", "ogImage"].every(isImageKey)).toBe(true);
     expect(isImageKey("title")).toBe(false);
+  });
+});
+
+describe("publishPendingImages", () => {
+  it("troca o marcador pelo caminho enviado mesmo depois de o item mudar de posição", () => {
+    const content = { gallery: { items: [{ image: "/a.png" }, { image: `${PENDING_IMAGE_PREFIX}x1` }] } };
+    const moved = moveItem(content, ["gallery", "items"], 1, 0);
+
+    const result = publishPendingImages(moved, { x1: "/uploads/nova.png" });
+
+    expect(result.gallery.items[0].image).toBe("/uploads/nova.png");
+    expect(hasPendingImage(result)).toBe(false);
+  });
+
+  it("acusa marcador que ficou sem arquivo enviado", () => {
+    const content = { hero: { background: `${PENDING_IMAGE_PREFIX}perdido` } };
+
+    expect(hasPendingImage(publishPendingImages(content, {}))).toBe(true);
+  });
+});
+
+describe("blankLike com lista vazia", () => {
+  it("usa o formato do item de referência quando a lista foi esvaziada", () => {
+    expect(blankLike([], [{ question: "Como funciona?", answer: "Assim." }])).toEqual({ question: "", answer: "" });
+  });
+
+  it("sem referência devolve texto vazio", () => {
+    expect(blankLike([], [])).toBe("");
   });
 });

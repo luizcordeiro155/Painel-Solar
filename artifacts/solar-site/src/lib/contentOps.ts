@@ -72,9 +72,34 @@ function blank(value: any): any {
   return "";
 }
 
-/** Item novo, em branco, com o mesmo formato do primeiro item da lista. */
-export function blankLike(list: unknown[]): any {
-  return list.length ? blank(list[0]) : "";
+/**
+ * Item novo, em branco, com o mesmo formato do primeiro item da lista.
+ * Se a lista foi esvaziada, usa o formato de uma lista de referência (a versão publicada).
+ */
+export function blankLike(list: unknown[], reference: unknown[] = []): any {
+  const model = list.length ? list[0] : reference[0];
+  return model === undefined ? "" : blank(model);
+}
+
+/** Troca cada marcador de imagem pendente pelo caminho do arquivo já enviado, onde quer que o campo esteja agora. */
+export function publishPendingImages<T>(content: T, uploaded: Record<string, string>): T {
+  const walk = (value: any): any => {
+    if (isPendingImage(value)) return uploaded[value.slice(PENDING_IMAGE_PREFIX.length)] ?? value;
+    if (Array.isArray(value)) return value.map(walk);
+    if (value && typeof value === "object") {
+      return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, walk(inner)]));
+    }
+    return value;
+  };
+
+  return walk(content);
+}
+
+/** Ainda existe algum marcador de imagem pendente no conteúdo? */
+export function hasPendingImage(content: unknown): boolean {
+  if (isPendingImage(content)) return true;
+  if (content && typeof content === "object") return Object.values(content).some(hasPendingImage);
+  return false;
 }
 
 function describe(value: unknown): string {

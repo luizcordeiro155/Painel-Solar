@@ -586,6 +586,9 @@
     to { transform: translate3d(calc(-100% - 0.5em), 0, 0); }
   }
 
+  /* Até as animações de rolagem carregarem, a foto do topo não pode cobrir o título e os botões */
+  html[data-motion="full"]:not([data-scroll-ready]) .hero-photo-wrap { visibility: hidden; }
+
   /* Letreiros atrás da logo no topo (movidos pela rolagem) */
   .hero-words {
     position: absolute;

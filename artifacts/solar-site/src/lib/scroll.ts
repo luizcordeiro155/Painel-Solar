@@ -39,9 +39,15 @@ export function loadScrollKit(): Promise<ScrollKit> | null {
       if (typeof ResizeObserver !== "undefined") new ResizeObserver(refresh).observe(document.body);
       document.fonts?.ready.then(refresh);
 
+      document.documentElement.dataset.scrollReady = "";
       return { gsap, ScrollTrigger, lenis };
     },
   );
+
+  // Sem as bibliotecas de animação (rede ruim), a página cai para o modo leve, com tudo visível.
+  kitPromise.catch(() => {
+    document.documentElement.dataset.motion = "lite";
+  });
 
   return kitPromise;
 }

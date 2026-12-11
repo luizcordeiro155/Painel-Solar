@@ -9,6 +9,8 @@ export type EditorActions = {
   move: (path: string[], from: number, to: number) => void;
   pickImage: (path: string[], file: File) => void;
   previews: Record<string, string>;
+  /** Lista publicada no mesmo caminho: dá o formato de um item novo quando a lista está vazia. */
+  reference?: (path: string[]) => unknown[];
 };
 
 type FieldEditorProps = {
@@ -80,6 +82,9 @@ export default function FieldEditor({ name, value, path, actions, hideLabel = fa
                 <button
                   type="button"
                   className={`${SMALL_BUTTON} hover:!border-red-400 hover:!text-red-300`}
+                  // O último item fica: é ele que guarda o formato dos próximos.
+                  disabled={value.length <= 1}
+                  title={value.length <= 1 ? "A lista precisa de pelo menos um item" : undefined}
                   onClick={(event) => {
                     event.preventDefault();
                     actions.remove(path, index);
@@ -98,7 +103,7 @@ export default function FieldEditor({ name, value, path, actions, hideLabel = fa
         <button
           type="button"
           className="rounded-xl border border-dashed border-linha py-2.5 text-sm font-medium text-suave transition-colors hover:border-ouro hover:text-texto"
-          onClick={() => actions.add(path, blankLike(value))}
+          onClick={() => actions.add(path, blankLike(value, actions.reference?.(path)))}
         >
           Adicionar item
         </button>

@@ -13,6 +13,8 @@ import {
   removeItem,
   resolvePendingImages,
   setAt,
+  hasPendingImage,
+  publishPendingImages,
 } from "@/lib/contentOps";
 
 type AnyObject = Record<string, any>;
@@ -138,9 +140,10 @@ export default function Admin() {
     setSaving(true);
 
     try {
-      let contentToSave = structuredClone(content);
+      const uploaded: Record<string, string> = {};
 
-      for (const upload of pendingUploads) {
+      // Só envia as imagens que ainda estão em algum campo (as trocadas ou removidas ficam de fora).
+      for (const upload of pendingUploads.filter((item) => JSON.stringify(content).includes(`${PENDING_IMAGE_PREFIX}${item.id}`))) {
         const data = await postJson("/api/admin-upload", {
           password,
           fileName: upload.fileName,
@@ -149,10 +152,13 @@ export default function Admin() {
 
         if (!data.success) throw new Error(data.message || "Erro ao enviar imagem");
 
-        // Só troca se o campo ainda aponta para esta imagem (pode ter sido removido ou trocado depois).
-        if (getAt(contentToSave, upload.path) === `${PENDING_IMAGE_PREFIX}${upload.id}`) {
-          contentToSave = setAt(contentToSave, upload.path, data.path);
-        }
+        uploaded[upload.id] = data.path;
+      }
+
+      // O marcador acompanha o item quando ele muda de posição; por isso a troca é pelo id, não pelo caminho.
+      const contentToSave = publishPendingImages(content, uploaded);
+      if (hasPendingImage(contentToSave)) {
+        throw new Error("Uma imagem nova não foi enviada. Escolha a imagem de novo e salve.");
       }
 
       const data = await postJson("/api/admin-content", {
@@ -195,6 +201,10 @@ export default function Admin() {
   const actions: EditorActions = useMemo(
     () => ({
       previews: imagePreviews,
+      reference: (path) => {
+        const published = getAt(originalContent, path);
+        return Array.isArray(published) ? published : [];
+      },
       update: (path, value) => setContent((current) => (current ? setAt(current, path, value) : current)),
       add: (path, template) => setContent((current) => (current ? addItem(current, path, template) : current)),
       remove: (path, index) => setContent((current) => (current ? removeItem(current, path, index) : current)),
@@ -216,7 +226,7 @@ export default function Admin() {
         }
       },
     }),
-    [imagePreviews, notify],
+    [imagePreviews, notify, originalContent],
   );
 
   // Leva o painel até um campo (clique na prévia ou na lista de alterações).
@@ -387,7 +397,8 @@ export default function Admin() {
         <section
           ref={formRef}
           aria-label={sectionLabel(activeTab)}
-          className={`${mobileView === "editar" ? "block" : "hidden"} admin-form min-h-0 min-w-0 overflow-y-auto overflow-x-hidden p-4 lg:block lg:border-r lg:border-linha lg:p-5`}
+          inert={saving}
+          className={`${mobileView === "editar" ? "block" : "hidden"} admin-form ${saving ? "pointer-events-none opacity-60" : ""} min-h-0 min-w-0 overflow-y-auto overflow-x-hidden p-4 lg:block lg:border-r lg:border-linha lg:p-5`}
         >
           <h2 className="display mb-5 text-2xl">{sectionLabel(activeTab)}</h2>
           <FieldEditor name={activeTab} value={content[activeTab]} path={[activeTab]} actions={actions} />
