@@ -227,3 +227,18 @@ Hoje cada foto é um PNG de 1,6–2,1 MB (cerca de 25 MB no total).
 - Desenho do sol em SVG e dos adesivos.
 - Organização interna dos componentes e nomes de arquivos.
 - Limpeza de dependências sem uso, se não trouxer risco.
+
+---
+
+## Adendo (2026-12-10): mudança para a Opção B
+
+Depois de ver a primeira versão, o dono rejeitou o visual e pediu a Opção B. O que vale a partir daqui substitui as partes visuais acima:
+
+- **Direção:** rolagem cinematográfica com cenas presas, tema escuro, gradientes de luz no estilo do site do Kayn (fundo escuro tingido, brilhos radiais suaves, pontilhado com máscara, texto em gradiente).
+- **Paleta (teoria das cores):** harmonia complementar azul ↔ laranja, lida como temperatura (frio → quente), regra 60-30-10. `theme.colors`: `fundo #060B16`, `texto #FBF4EA`, `sol #FF5A1F`, `ouro #FFB627`, `agua #2B6BFF`. Laranja reservado a botões e momentos de calor.
+- **Tipos:** Bricolage Grotesque (títulos) + Instrument Sans (texto), locais.
+- **Motor:** Lenis + GSAP ScrollTrigger por import dinâmico, só no modo completo (`src/lib/scroll.ts`, `useScrollScene`). Cenas presas com `position: sticky` e altura reservada. Modo leve e prévia do admin: rolagem nativa e cenas estáticas.
+- **Cenas:** topo (sol nasce e se abre em janela para `hero.background`), temperatura (`heat.*`, 18° → 60°, azul → laranja), sistemas em trilho horizontal preso (≥ 1024 px; trilho nativo com encaixe no celular), fecho em pôr do sol.
+- **Admin:** `src/pages/Admin.tsx` + `src/admin/*` + `src/lib/contentOps.ts`; prévia em iframe `/?preview=1` com Celular/Tablet/Computador, clique-para-editar, cores editáveis, alterações pendentes, avisos sem `alert()`.
+
+As decisões tomadas no caminho estão no registro de execução (linhas `Ruling:`).

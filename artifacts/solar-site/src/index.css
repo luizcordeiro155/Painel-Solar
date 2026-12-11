@@ -438,6 +438,17 @@
   .faq-item .faq-plus { transition: transform 0.4s var(--ease-out); }
   .faq-item[open] .faq-plus { transform: rotate(45deg); }
 
+  /* ---------- Painel /admin ---------- */
+  .admin-form [data-field] {
+    scroll-margin-block: 6rem;
+    border-radius: 0.9rem;
+    transition: box-shadow 0.5s;
+  }
+
+  .admin-form [data-field][data-flash] {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--c-ouro) 75%, transparent);
+  }
+
   /* ---------- Cenas presas (rolagem cinematográfica) ---------- */
   .scene { position: relative; }
 

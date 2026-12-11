@@ -1,103 +1,37 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import FieldEditor, { type EditorActions } from "@/admin/FieldEditor";
+import PreviewPane from "@/admin/PreviewPane";
+import { HIDDEN_PATHS, SECTION_ORDER, pathLabel, sectionLabel } from "@/admin/labels";
+import { prepareImage } from "@/admin/prepareImage";
+import { withDefaults } from "@/lib/contentDefaults";
+import {
+  PENDING_IMAGE_PREFIX,
+  addItem,
+  collectChanges,
+  getAt,
+  moveItem,
+  removeItem,
+  resolvePendingImages,
+  setAt,
+} from "@/lib/contentOps";
 
 type AnyObject = Record<string, any>;
-type PendingUpload = {
-  id: string;
-  path: string[];
-  fileName: string;
-  fileBase64: string;
-};
+type PendingUpload = { id: string; path: string[]; fileName: string; fileBase64: string };
+type Toast = { id: number; tone: "ok" | "erro"; text: string };
 
-type ChangeItem = {
-  path: string;
-  before: string;
-  after: string;
-};
-
-const PENDING_IMAGE_PREFIX = "__pending_upload__:";
-
-const labels: Record<string, string> = {
-  brand: "Marca",
-  seo: "SEO",
-  contact: "Contato",
-  navbar: "Menu",
-  hero: "Topo",
-  numbers: "Contadores",
-  services: "Soluções",
-  offer: "Oferta",
-  benefits: "Benefícios",
-  about: "Quem Somos",
-  howItWorks: "Como Funciona",
-  gallery: "Nossos Trabalhos",
-  testimonials: "Depoimentos",
-  faq: "FAQ",
-  contactSection: "Contato CTA",
-  footer: "Rodapé",
-  legal: "Termos e Privacidade",
-};
-
-function getValueAtPath(source: any, path: string[]) {
-  return path.reduce((current, key) => {
-    if (current == null) return undefined;
-    return Array.isArray(current) ? current[Number(key)] : current[key];
-  }, source);
-}
-
-function setValueAtPath(source: any, path: string[], value: any) {
-  let current = source;
-
-  path.slice(0, -1).forEach((key) => {
-    current = Array.isArray(current) ? current[Number(key)] : current[key];
+async function postJson(url: string, body: unknown) {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
   });
-
-  const last = path[path.length - 1];
-
-  if (Array.isArray(current)) {
-    current[Number(last)] = value;
-  } else {
-    current[last] = value;
-  }
+  return response.json();
 }
 
-function formatValue(value: any) {
-  if (typeof value === "string" && value.startsWith(PENDING_IMAGE_PREFIX)) {
-    return "Imagem pendente para envio";
-  }
-
-  if (typeof value === "string") {
-    return value.length > 80 ? `${value.slice(0, 80)}...` : value;
-  }
-
-  if (value === undefined) return "Campo novo";
-  if (value === null) return "Vazio";
-
-  return JSON.stringify(value).slice(0, 80);
-}
-
-function collectChanges(before: any, after: any, basePath: string[] = []): ChangeItem[] {
-  if (JSON.stringify(before) === JSON.stringify(after)) return [];
-
-  const beforeIsObject = before && typeof before === "object";
-  const afterIsObject = after && typeof after === "object";
-
-  if (!beforeIsObject || !afterIsObject || Array.isArray(before) !== Array.isArray(after)) {
-    return [
-      {
-        path: basePath.join(".") || "conteúdo",
-        before: formatValue(before),
-        after: formatValue(after),
-      },
-    ];
-  }
-
-  const keys = new Set([...Object.keys(before || {}), ...Object.keys(after || {})]);
-  const changes: ChangeItem[] = [];
-
-  keys.forEach((key) => {
-    changes.push(...collectChanges(before?.[key], after?.[key], [...basePath, key]));
-  });
-
-  return changes;
+function sectionKeys(content: AnyObject) {
+  const known = SECTION_ORDER.filter((key) => key in content);
+  const extra = Object.keys(content).filter((key) => !SECTION_ORDER.includes(key));
+  return [...known, ...extra].filter((key) => !HIDDEN_PATHS.has(key));
 }
 
 export default function Admin() {
@@ -109,44 +43,56 @@ export default function Admin() {
   const [saving, setSaving] = useState(false);
   const [loadingContent, setLoadingContent] = useState(false);
   const [activeTab, setActiveTab] = useState("hero");
-  const [uploadingPath, setUploadingPath] = useState<string | null>(null);
   const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
   const [imagePreviews, setImagePreviews] = useState<Record<string, string>>({});
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const [showChanges, setShowChanges] = useState(false);
+  const [mobileView, setMobileView] = useState<"editar" | "previa">("editar");
+  const formRef = useRef<HTMLDivElement>(null);
+  const focusPath = useRef<string | null>(null);
 
-  const changes = useMemo(() => {
-    if (!originalContent || !content) return [];
-    return collectChanges(originalContent, content);
-  }, [originalContent, content]);
+  const notify = useCallback((text: string, tone: Toast["tone"] = "ok") => {
+    const id = Date.now() + Math.random();
+    setToasts((current) => [...current, { id, tone, text }]);
+    window.setTimeout(() => setToasts((current) => current.filter((toast) => toast.id !== id)), 5200);
+  }, []);
 
+  const changes = useMemo(
+    () => (originalContent && content ? collectChanges(originalContent, content) : []),
+    [originalContent, content],
+  );
   const hasPendingChanges = changes.length > 0 || pendingUploads.length > 0;
+
+  const previewContent = useMemo(
+    () => (content ? resolvePendingImages(content, imagePreviews) : {}),
+    [content, imagePreviews],
+  );
+
+  function applyLoaded(raw: AnyObject, sha: string) {
+    // Completa com os padrões do redesign: chaves novas passam a existir e são gravadas no próximo salvar.
+    const loaded = withDefaults(raw);
+    setContent(loaded);
+    setOriginalContent(structuredClone(loaded));
+    setBaseSha(sha || "");
+    setPendingUploads([]);
+    setImagePreviews({});
+  }
 
   async function loadContent(adminPassword = password) {
     setLoadingContent(true);
 
     try {
-      const response = await fetch("/api/admin-content", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ action: "load", password: adminPassword }),
-      });
-
-      const data = await response.json();
+      const data = await postJson("/api/admin-content", { action: "load", password: adminPassword });
 
       if (!data.success) {
-        alert(data.message || "Erro ao carregar conteúdo");
+        notify(data.message || "Erro ao carregar conteúdo", "erro");
         return;
       }
 
-      setContent(data.content);
-      setOriginalContent(structuredClone(data.content));
-      setBaseSha(data.sha || "");
-      setActiveTab(Object.keys(data.content)[0] || "hero");
-      setPendingUploads([]);
-      setImagePreviews({});
+      applyLoaded(data.content, data.sha);
+      setActiveTab("hero" in data.content ? "hero" : Object.keys(data.content)[0] || "hero");
     } catch {
-      alert("Erro ao carregar conteúdo");
+      notify("Erro ao carregar conteúdo", "erro");
     } finally {
       setLoadingContent(false);
     }
@@ -157,6 +103,15 @@ export default function Admin() {
       loadContent();
     }
   }, [authorized]);
+
+  // Aviso do navegador ao fechar a aba com alterações não salvas.
+  useEffect(() => {
+    if (!hasPendingChanges) return;
+
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [hasPendingChanges]);
 
   async function login() {
     const response = await fetch("/api/admin-content", {
@@ -183,44 +138,29 @@ export default function Admin() {
     setSaving(true);
 
     try {
-      const contentToSave = structuredClone(content);
+      let contentToSave = structuredClone(content);
 
       for (const upload of pendingUploads) {
-        const response = await fetch("/api/admin-upload", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            password,
-            fileName: upload.fileName,
-            fileBase64: upload.fileBase64,
-          }),
+        const data = await postJson("/api/admin-upload", {
+          password,
+          fileName: upload.fileName,
+          fileBase64: upload.fileBase64,
         });
 
-        const data = await response.json();
+        if (!data.success) throw new Error(data.message || "Erro ao enviar imagem");
 
-        if (!data.success) {
-          throw new Error(data.message || "Erro ao enviar imagem");
+        // Só troca se o campo ainda aponta para esta imagem (pode ter sido removido ou trocado depois).
+        if (getAt(contentToSave, upload.path) === `${PENDING_IMAGE_PREFIX}${upload.id}`) {
+          contentToSave = setAt(contentToSave, upload.path, data.path);
         }
-
-        setValueAtPath(contentToSave, upload.path, data.path);
       }
 
-      const response = await fetch("/api/admin-content", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          action: "save",
-          password,
-          content: contentToSave,
-          baseSha,
-        }),
+      const data = await postJson("/api/admin-content", {
+        action: "save",
+        password,
+        content: contentToSave,
+        baseSha,
       });
-
-      const data = await response.json();
 
       if (data.success) {
         setContent(contentToSave);
@@ -228,261 +168,96 @@ export default function Admin() {
         setBaseSha(data.sha || baseSha);
         setPendingUploads([]);
         setImagePreviews({});
-        alert("Alterações salvas com sucesso. As imagens e textos só foram enviados agora após clicar em Salvar Alterações.");
+        setShowChanges(false);
+        notify("Alterações salvas. O site publicado atualiza em cerca de um minuto.");
       } else {
         if (data.stale && data.currentContent) {
-          setContent(data.currentContent);
-          setOriginalContent(structuredClone(data.currentContent));
-          setBaseSha(data.currentSha || "");
-          setPendingUploads([]);
-          setImagePreviews({});
+          applyLoaded(data.currentContent, data.currentSha);
         }
-
-        alert(data.message || "Erro ao salvar");
+        notify(data.message || "Erro ao salvar", "erro");
       }
     } catch (error: any) {
-      alert(error.message || "Erro ao salvar alterações");
+      notify(error.message || "Erro ao salvar alterações", "erro");
     } finally {
       setSaving(false);
     }
   }
 
-  function updateValue(path: string[], value: any) {
-    if (!content) return;
-
-    const updated = structuredClone(content);
-    setValueAtPath(updated, path, value);
-    setContent(updated);
+  function discard() {
+    if (!originalContent) return;
+    setContent(structuredClone(originalContent));
+    setPendingUploads([]);
+    setImagePreviews({});
+    setShowChanges(false);
+    notify("Alterações descartadas.");
   }
 
-  function addItem(path: string[], template: any) {
-    if (!content) return;
+  const actions: EditorActions = useMemo(
+    () => ({
+      previews: imagePreviews,
+      update: (path, value) => setContent((current) => (current ? setAt(current, path, value) : current)),
+      add: (path, template) => setContent((current) => (current ? addItem(current, path, template) : current)),
+      remove: (path, index) => setContent((current) => (current ? removeItem(current, path, index) : current)),
+      move: (path, from, to) => setContent((current) => (current ? moveItem(current, path, from, to) : current)),
+      pickImage: async (path, file) => {
+        try {
+          const prepared = await prepareImage(file, path[path.length - 1]);
+          const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+          const pathKey = path.join(".");
 
-    const updated = structuredClone(content);
-    const current = getValueAtPath(updated, path);
+          setPendingUploads((current) => [
+            ...current.filter((item) => item.path.join(".") !== pathKey),
+            { id, path, fileName: prepared.fileName, fileBase64: prepared.dataUrl },
+          ]);
+          setImagePreviews((current) => ({ ...current, [id]: prepared.dataUrl }));
+          setContent((current) => (current ? setAt(current, path, `${PENDING_IMAGE_PREFIX}${id}`) : current));
+        } catch (error: any) {
+          notify(error.message || "Erro ao preparar imagem", "erro");
+        }
+      },
+    }),
+    [imagePreviews, notify],
+  );
 
-    if (Array.isArray(current)) {
-      current.push(template);
-    }
+  // Leva o painel até um campo (clique na prévia ou na lista de alterações).
+  const goToField = useCallback((path: string) => {
+    const section = path.split(".")[0];
+    focusPath.current = path;
+    setActiveTab(section);
+    setMobileView("editar");
+    setShowChanges(false);
+  }, []);
 
-    setContent(updated);
-  }
+  useEffect(() => {
+    const path = focusPath.current;
+    if (!path) return;
 
-  function removeItem(path: string[], index: number) {
-    if (!content) return;
+    const frame = requestAnimationFrame(() => {
+      focusPath.current = null;
+      const root = formRef.current;
+      if (!root) return;
 
-    const updated = structuredClone(content);
-    const current = getValueAtPath(updated, path);
+      // Procura o campo exato; se não existir, sobe até achar o grupo mais próximo.
+      const parts = path.split(".");
+      let target: HTMLElement | null = null;
+      while (parts.length && !target) {
+        target = root.querySelector<HTMLElement>(`[data-field="${CSS.escape(parts.join("."))}"]`);
+        parts.pop();
+      }
+      if (!target) return;
 
-    if (Array.isArray(current)) {
-      current.splice(index, 1);
-    }
+      for (let node = target.parentElement; node && node !== root; node = node.parentElement) {
+        if (node instanceof HTMLDetailsElement) node.open = true;
+      }
 
-    setContent(updated);
-  }
+      target.scrollIntoView({ block: "center", behavior: "smooth" });
+      target.querySelector<HTMLElement>("input:not([type=file]), textarea")?.focus({ preventScroll: true });
+      target.dataset.flash = "";
+      window.setTimeout(() => delete target!.dataset.flash, 1600);
+    });
 
-  function cloneTemplate(value: any) {
-    if (Array.isArray(value) && value.length > 0) {
-      return structuredClone(value[0]);
-    }
-
-    return "";
-  }
-
-  function isImagePath(label: string) {
-    return ["src", "image", "background", "logo", "favicon", "ogImage"].includes(
-      label
-    );
-  }
-
-  function previewSrc(value: string) {
-    if (value.startsWith(PENDING_IMAGE_PREFIX)) {
-      const id = value.replace(PENDING_IMAGE_PREFIX, "");
-      return imagePreviews[id] || "";
-    }
-
-    return value;
-  }
-
-  async function uploadImage(path: string[], file: File) {
-    const pathKey = path.join(".");
-    setUploadingPath(pathKey);
-
-    const reader = new FileReader();
-
-    reader.onload = () => {
-      const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      const fileBase64 = String(reader.result || "");
-      const pendingValue = `${PENDING_IMAGE_PREFIX}${id}`;
-
-      setPendingUploads((current) => [
-        ...current.filter((item) => item.path.join(".") !== pathKey),
-        {
-          id,
-          path,
-          fileName: file.name,
-          fileBase64,
-        },
-      ]);
-
-      setImagePreviews((current) => ({
-        ...current,
-        [id]: fileBase64,
-      }));
-
-      updateValue(path, pendingValue);
-      setUploadingPath(null);
-      alert("Imagem adicionada como alteração pendente. Ela só será enviada ao GitHub ao clicar em Salvar Alterações.");
-    };
-
-    reader.onerror = () => {
-      setUploadingPath(null);
-      alert("Erro ao preparar imagem");
-    };
-
-    reader.readAsDataURL(file);
-  }
-
-  function renderField(label: string, value: any, path: string[]) {
-    if (Array.isArray(value)) {
-      return (
-        <div className="border rounded-xl p-4 mb-5 bg-slate-50">
-          <div className="flex items-center justify-between gap-4 mb-4">
-            <h3 className="font-black text-lg capitalize">{label}</h3>
-
-            <button
-              onClick={() => addItem(path, cloneTemplate(value))}
-              className="bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-bold"
-            >
-              Adicionar
-            </button>
-          </div>
-
-          {value.map((item, index) => (
-            <div key={index} className="border rounded-lg p-4 mb-4 bg-white">
-              <div className="flex items-center justify-between mb-3">
-                <div className="font-bold">Item {index + 1}</div>
-
-                <button
-                  onClick={() => removeItem(path, index)}
-                  className="bg-red-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold"
-                >
-                  Remover
-                </button>
-              </div>
-
-              {renderField(`${label} ${index + 1}`, item, [
-                ...path,
-                String(index),
-              ])}
-            </div>
-          ))}
-        </div>
-      );
-    }
-
-    if (typeof value === "object" && value !== null) {
-      return (
-        <div className="bg-white rounded-xl p-6 mb-6 shadow-sm border border-slate-200">
-          <h2 className="text-xl font-black mb-5 capitalize">
-            {labels[label] || label}
-          </h2>
-
-          {Object.entries(value).map(([key, val]) => (
-            <div key={key}>{renderField(key, val, [...path, key])}</div>
-          ))}
-        </div>
-      );
-    }
-
-    if (typeof value === "string") {
-      const isLong = value.length > 80;
-      const imageField = isImagePath(label);
-      const pathKey = path.join(".");
-      const isUploading = uploadingPath === pathKey;
-      const displayValue = value.startsWith(PENDING_IMAGE_PREFIX)
-        ? "Imagem pendente para envio ao salvar"
-        : value;
-
-      return (
-        <div className="mb-4">
-          <label className="block text-sm font-bold mb-2 capitalize">
-            {label}
-          </label>
-
-          {imageField && (
-            <p className="text-xs text-slate-500 mb-2">
-              A imagem fica em prévia local e só será enviada ao GitHub quando clicar em <strong>Salvar Alterações</strong>.
-            </p>
-          )}
-
-          {imageField && (
-            <label className="inline-flex items-center justify-center w-full md:w-auto cursor-pointer bg-primary hover:bg-primary/90 text-white font-bold px-5 py-3 rounded-xl mb-3 transition-colors">
-              {isUploading ? "Preparando imagem..." : "Selecionar Imagem"}
-
-              <input
-                type="file"
-                accept="image/*"
-                disabled={isUploading}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-
-                  if (file) {
-                    uploadImage(path, file);
-                  }
-
-                  e.currentTarget.value = "";
-                }}
-                className="hidden"
-              />
-            </label>
-          )}
-
-          {isLong && !imageField ? (
-            <textarea
-              value={value}
-              onChange={(e) => updateValue(path, e.target.value)}
-              className="w-full border rounded-lg p-3 min-h-[120px]"
-            />
-          ) : (
-            <input
-              value={displayValue}
-              onChange={(e) => updateValue(path, e.target.value)}
-              readOnly={value.startsWith(PENDING_IMAGE_PREFIX)}
-              className="w-full border rounded-lg p-3"
-            />
-          )}
-
-          {imageField && previewSrc(value) && (
-            <img
-              src={previewSrc(value)}
-              alt=""
-              className="mt-3 max-h-28 rounded-lg border bg-slate-100 object-contain"
-            />
-          )}
-        </div>
-      );
-    }
-
-    if (typeof value === "number") {
-      return (
-        <div className="mb-4">
-          <label className="block text-sm font-bold mb-2 capitalize">
-            {label}
-          </label>
-
-          <input
-            type="number"
-            value={value}
-            onChange={(e) => updateValue(path, Number(e.target.value))}
-            className="w-full border rounded-lg p-3"
-          />
-        </div>
-      );
-    }
-
-    return null;
-  }
+    return () => cancelAnimationFrame(frame);
+  }, [activeTab, mobileView, content === null]);
 
   if (!authorized) {
     return (
@@ -518,114 +293,174 @@ export default function Admin() {
 
   if (loadingContent || !content) {
     return (
-      <main className="min-h-screen flex items-center justify-center">
-        Carregando conteúdo atual do GitHub...
+      <main className="flex min-h-screen items-center justify-center bg-fundo text-suave">
+        Carregando o conteúdo atual do site…
       </main>
     );
   }
 
-  return (
-    <main className="min-h-screen bg-slate-100 p-4 md:p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-          <div>
-            <h1 className="text-3xl font-black">Admin WM Soluções</h1>
-            <p className="text-slate-600">
-              Edite textos e imagens. Nada é enviado ao GitHub até clicar em Salvar Alterações.
-            </p>
-          </div>
+  const sections = sectionKeys(content);
+  const saveLabel = saving
+    ? "Salvando…"
+    : !hasPendingChanges
+      ? "Tudo salvo"
+      : changes.length === 1
+        ? "Salvar 1 alteração"
+        : `Salvar ${changes.length} alterações`;
 
+  return (
+    <main className="flex h-dvh flex-col bg-fundo text-texto">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-linha px-4 py-3 lg:px-6">
+        <div className="flex min-w-0 flex-col">
+          <h1 className="display text-xl">Painel WM Solares</h1>
+          <p className="text-sm text-suave">Nada vai para o site publicado até você salvar.</p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-full border border-linha px-4 py-2.5 text-sm font-medium text-suave transition-colors hover:text-texto"
+          >
+            Abrir o site
+          </a>
           <button
+            type="button"
+            onClick={() => setShowChanges((value) => !value)}
+            disabled={!hasPendingChanges}
+            aria-expanded={showChanges}
+            className="rounded-full border border-linha px-4 py-2.5 text-sm font-medium transition-colors hover:bg-white/10 disabled:opacity-40"
+          >
+            Ver alterações
+          </button>
+          <button
+            type="button"
             onClick={save}
             disabled={saving || !hasPendingChanges}
-            className="bg-green-600 hover:bg-green-700 text-white font-bold px-8 py-4 rounded-xl disabled:opacity-60"
+            className="btn btn-primary !min-h-11 !px-6 !py-2 text-sm disabled:opacity-50 disabled:shadow-none"
           >
-            {saving ? "Salvando..." : "Salvar Alterações"}
+            {saveLabel}
           </button>
         </div>
+      </header>
 
-        <div className="grid xl:grid-cols-[240px_1fr_340px] lg:grid-cols-[240px_1fr] gap-6">
-          <aside className="bg-white border rounded-2xl p-3 h-fit sticky top-4">
-            {Object.keys(content).map((key) => (
+      {/* Celular e tablet: alterna entre editar e ver a prévia */}
+      <div role="group" aria-label="Modo do painel" className="flex border-b border-linha p-2 lg:hidden">
+        {(["editar", "previa"] as const).map((view) => (
+          <button
+            key={view}
+            type="button"
+            aria-pressed={mobileView === view}
+            onClick={() => setMobileView(view)}
+            className={`flex-1 rounded-full py-2.5 text-sm font-medium ${mobileView === view ? "bg-texto text-fundo" : "text-suave"}`}
+          >
+            {view === "editar" ? "Editar" : "Ver prévia"}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid min-h-0 flex-1 lg:grid-cols-[13.5rem_minmax(21rem,27rem)_minmax(0,1fr)]">
+        <nav
+          aria-label="Seções do site"
+          className={`${mobileView === "editar" ? "flex" : "hidden"} gap-1 overflow-x-auto border-b border-linha p-2 lg:flex lg:flex-col lg:overflow-y-auto lg:border-b-0 lg:border-r lg:p-3`}
+        >
+          {sections.map((key) => {
+            const changed = changes.some((change) => change.path === key || change.path.startsWith(`${key}.`));
+            return (
               <button
                 key={key}
+                type="button"
+                aria-current={activeTab === key ? "page" : undefined}
                 onClick={() => setActiveTab(key)}
-                className={`w-full text-left px-4 py-3 rounded-xl font-bold text-sm mb-1 ${
-                  activeTab === key
-                    ? "bg-primary text-white"
-                    : "hover:bg-slate-100 text-slate-700"
+                className={`flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-left text-sm font-medium transition-colors ${
+                  activeTab === key ? "bg-white/10 text-texto" : "text-suave hover:bg-white/5 hover:text-texto"
                 }`}
               >
-                {labels[key] || key}
+                {sectionLabel(key)}
+                {changed && <span className="h-2 w-2 shrink-0 rounded-full bg-ouro" aria-label="com alterações" />}
               </button>
-            ))}
-          </aside>
+            );
+          })}
+        </nav>
 
-          <section>
-            {renderField(activeTab, content[activeTab], [activeTab])}
-          </section>
+        <section
+          ref={formRef}
+          aria-label={sectionLabel(activeTab)}
+          className={`${mobileView === "editar" ? "block" : "hidden"} admin-form min-h-0 min-w-0 overflow-y-auto overflow-x-hidden p-4 lg:block lg:border-r lg:border-linha lg:p-5`}
+        >
+          <h2 className="display mb-5 text-2xl">{sectionLabel(activeTab)}</h2>
+          <FieldEditor name={activeTab} value={content[activeTab]} path={[activeTab]} actions={actions} />
+        </section>
 
-          <aside className="bg-white border rounded-2xl p-5 h-fit sticky top-4 xl:block lg:col-span-2 xl:col-span-1">
-            <div className="flex items-start justify-between gap-3 mb-4">
-              <div>
-                <h2 className="text-xl font-black">Alterações pendentes</h2>
-                <p className="text-sm text-slate-500">
-                  Prévia em tempo real do que ainda não foi enviado.
-                </p>
-              </div>
-              <span className="bg-slate-900 text-white text-xs font-black rounded-full px-3 py-1">
-                {changes.length}
-              </span>
-            </div>
+        <section
+          aria-label="Prévia"
+          className={`${mobileView === "previa" ? "block" : "hidden"} min-h-0 p-3 lg:block lg:p-4`}
+        >
+          <PreviewPane content={previewContent} section={activeTab} onEdit={goToField} />
+        </section>
+      </div>
 
-            {!hasPendingChanges ? (
-              <div className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500">
-                Nenhuma alteração pendente. Edite algum campo para aparecer aqui.
-              </div>
-            ) : (
-              <div className="space-y-3 max-h-[65vh] overflow-auto pr-1">
-                {pendingUploads.map((upload) => (
-                  <div key={upload.id} className="rounded-xl border bg-amber-50 border-amber-200 p-3">
-                    <div className="text-xs font-black text-amber-700 uppercase">Imagem pendente</div>
-                    <div className="text-sm font-bold text-slate-900 break-all">{upload.path.join(".")}</div>
-                    <div className="text-xs text-slate-500 break-all">{upload.fileName}</div>
-                    {imagePreviews[upload.id] && (
-                      <img
-                        src={imagePreviews[upload.id]}
-                        alt=""
-                        className="mt-2 max-h-24 w-full rounded-lg border bg-white object-contain"
-                      />
-                    )}
-                  </div>
-                ))}
-
-                {changes.slice(0, 80).map((change, index) => (
-                  <div key={`${change.path}-${index}`} className="rounded-xl border bg-slate-50 p-3">
-                    <div className="text-sm font-black text-slate-900 break-all">{change.path}</div>
-                    <div className="mt-2 grid gap-1 text-xs">
-                      <div>
-                        <span className="font-bold text-red-600">Antes:</span>{" "}
-                        <span className="text-slate-600 break-all">{change.before}</span>
-                      </div>
-                      <div>
-                        <span className="font-bold text-green-700">Agora:</span>{" "}
-                        <span className="text-slate-800 break-all">{change.after}</span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
+      {showChanges && hasPendingChanges && (
+        <aside
+          aria-label="Alterações pendentes"
+          className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-linha bg-s1 shadow-[-30px_0_80px_-30px_rgba(0,0,0,0.9)]"
+        >
+          <div className="flex items-center justify-between gap-3 border-b border-linha p-4">
+            <h2 className="display text-lg">Alterações pendentes ({changes.length})</h2>
             <button
-              onClick={save}
-              disabled={saving || !hasPendingChanges}
-              className="w-full bg-green-600 hover:bg-green-700 text-white font-bold px-5 py-4 rounded-xl disabled:opacity-60 mt-5"
+              type="button"
+              onClick={() => setShowChanges(false)}
+              className="rounded-full border border-linha px-3.5 py-2 text-sm text-suave hover:text-texto"
             >
-              {saving ? "Salvando..." : "Salvar Alterações"}
+              Fechar
             </button>
-          </aside>
-        </div>
+          </div>
+
+          <ul className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-4">
+            {changes.slice(0, 120).map((change) => (
+              <li key={change.path}>
+                <button
+                  type="button"
+                  onClick={() => goToField(change.path)}
+                  className="flex w-full flex-col gap-1.5 rounded-xl border border-linha bg-fundo p-3 text-left text-sm transition-colors hover:border-ouro"
+                >
+                  <span className="font-medium">{pathLabel(change.path)}</span>
+                  <span className="break-words text-suave line-through decoration-suave/50">{change.before || "(vazio)"}</span>
+                  <span className="break-words text-texto">{change.after || "(vazio)"}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+
+          <div className="flex gap-2 border-t border-linha p-4">
+            <button
+              type="button"
+              onClick={discard}
+              disabled={saving}
+              className="flex-1 rounded-full border border-linha py-3 text-sm font-medium text-suave hover:text-texto"
+            >
+              Descartar tudo
+            </button>
+            <button type="button" onClick={save} disabled={saving} className="btn btn-primary !min-h-11 flex-1 !py-2 text-sm">
+              {saving ? "Salvando…" : "Salvar"}
+            </button>
+          </div>
+        </aside>
+      )}
+
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex flex-col items-center gap-2 px-4">
+        {toasts.map((toast) => (
+          <p
+            key={toast.id}
+            role={toast.tone === "erro" ? "alert" : "status"}
+            className={`pointer-events-auto max-w-md rounded-2xl border px-4 py-3 text-sm shadow-[0_20px_60px_-20px_rgba(0,0,0,0.9)] ${
+              toast.tone === "erro" ? "border-red-400/60 bg-[#2a0f12] text-red-100" : "border-linha bg-s2 text-texto"
+            }`}
+          >
+            {toast.text}
+          </p>
+        ))}
       </div>
     </main>
   );

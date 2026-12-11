@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 import { siteContentPlugin } from "./vite/siteContentPlugin";
+import { adminApiMock } from "./dev/adminApiMock";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 
 const port = Number(process.env.PORT ?? "5173");
@@ -14,6 +15,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     siteContentPlugin(import.meta.dirname),
+    adminApiMock(import.meta.dirname),
     runtimeErrorOverlay(),
     ...(process.env.NODE_ENV !== "production" &&
     process.env.REPL_ID !== undefined

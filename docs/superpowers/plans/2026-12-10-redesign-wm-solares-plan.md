@@ -255,3 +255,18 @@ expect(collectChanges({ a: { b: "x" } }, { a: { b: "y" } })).toEqual([{ path: "a
 - [ ] **Step 3:** Lighthouse celular na página inicial servida de `dist`: desempenho ≥ 90, LCP < 2,5 s, CLS < 0,05; transferência inicial < 1,5 MB. Corrigir o que estourar.
 - [ ] **Step 4:** Conferir que `dist` não contém o mock do admin e que `sitemap.xml`, `robots.txt`, `llms.txt` e as meta tags de `index.html` estão iguais às de `main`.
 - [ ] **Step 5:** Com a confirmação do dono: `git push -u origin redesign-2026` e abrir o pull request para `main` com resumo, capturas e a observação sobre o **Salvar** no endereço de prévia.
+
+---
+
+## Adendo (2026-12-10): mudança para a Opção B
+
+Depois de ver a primeira versão, o dono rejeitou o visual e pediu a Opção B. O que vale a partir daqui substitui as partes visuais acima:
+
+- **Direção:** rolagem cinematográfica com cenas presas, tema escuro, gradientes de luz no estilo do site do Kayn (fundo escuro tingido, brilhos radiais suaves, pontilhado com máscara, texto em gradiente).
+- **Paleta (teoria das cores):** harmonia complementar azul ↔ laranja, lida como temperatura (frio → quente), regra 60-30-10. `theme.colors`: `fundo #060B16`, `texto #FBF4EA`, `sol #FF5A1F`, `ouro #FFB627`, `agua #2B6BFF`. Laranja reservado a botões e momentos de calor.
+- **Tipos:** Bricolage Grotesque (títulos) + Instrument Sans (texto), locais.
+- **Motor:** Lenis + GSAP ScrollTrigger por import dinâmico, só no modo completo (`src/lib/scroll.ts`, `useScrollScene`). Cenas presas com `position: sticky` e altura reservada. Modo leve e prévia do admin: rolagem nativa e cenas estáticas.
+- **Cenas:** topo (sol nasce e se abre em janela para `hero.background`), temperatura (`heat.*`, 18° → 60°, azul → laranja), sistemas em trilho horizontal preso (≥ 1024 px; trilho nativo com encaixe no celular), fecho em pôr do sol.
+- **Admin:** `src/pages/Admin.tsx` + `src/admin/*` + `src/lib/contentOps.ts`; prévia em iframe `/?preview=1` com Celular/Tablet/Computador, clique-para-editar, cores editáveis, alterações pendentes, avisos sem `alert()`.
+
+As decisões tomadas no caminho estão no registro de execução (linhas `Ruling:`).
