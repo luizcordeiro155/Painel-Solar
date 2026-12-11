@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { editAttr } from "@/lib/previewBridge";
+import { lockScroll } from "@/lib/scroll";
 import { useSiteContent, useWhatsApp } from "@/lib/siteContent";
 import { cn } from "@/lib/utils";
-import Arrow from "./Arrow";
 import Picture from "./Picture";
 
 export default function Navbar() {
@@ -17,7 +17,7 @@ export default function Navbar() {
   const menuRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
 
-  // Encolhe depois de 40 px de rolagem, sem ouvir o evento de scroll.
+  // Ganha fundo depois de 40 px de rolagem, sem ouvir o evento de scroll.
   useEffect(() => {
     const sentinel = sentinelRef.current;
     if (!sentinel || typeof IntersectionObserver === "undefined") return;
@@ -31,8 +31,7 @@ export default function Navbar() {
   useEffect(() => {
     if (!open) return;
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    lockScroll(true);
     menuRef.current?.querySelector<HTMLElement>("a, button")?.focus();
 
     function onKeyDown(event: KeyboardEvent) {
@@ -61,7 +60,7 @@ export default function Navbar() {
 
     document.addEventListener("keydown", onKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      lockScroll(false);
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [open]);
@@ -77,8 +76,10 @@ export default function Navbar() {
         <nav
           aria-label="Principal"
           className={cn(
-            "tone tone-carvao mx-auto flex max-w-[1560px] items-center justify-between gap-3 rounded-full border border-white/10 pl-3 pr-2 transition-[padding,box-shadow] duration-500",
-            scrolled ? "py-1.5 shadow-[0_10px_40px_-12px_rgba(0,0,0,0.55)]" : "py-2.5",
+            "mx-auto flex max-w-[1560px] items-center justify-between gap-3 rounded-full border py-2 pl-3 pr-2 transition-[background-color,border-color,box-shadow] duration-500",
+            scrolled || open
+              ? "border-linha bg-[color-mix(in_oklab,var(--c-fundo)_86%,transparent)] shadow-[0_18px_50px_-20px_rgba(0,0,0,0.8)] backdrop-blur-md"
+              : "border-transparent bg-transparent",
           )}
         >
           <a href="#inicio" className="flex min-h-11 items-center gap-2.5 rounded-full pr-2" aria-label={brand?.name}>
@@ -93,9 +94,9 @@ export default function Navbar() {
                 {...editAttr("brand.logo")}
               />
             )}
-            <span className="display whitespace-nowrap text-[1.05rem] leading-none tracking-tight">
+            <span className="display whitespace-nowrap text-[1.15rem] leading-none">
               <span {...editAttr("brand.namePart1")}>{brand?.namePart1}</span>{" "}
-              <span className="text-ambar" {...editAttr("brand.namePart2")}>
+              <span className="grad-text" {...editAttr("brand.namePart2")}>
                 {brand?.namePart2}
               </span>
             </span>
@@ -107,7 +108,7 @@ export default function Navbar() {
                 <li key={`${link.href}-${index}`}>
                   <a
                     href={link.href}
-                    className="flex min-h-11 items-center rounded-full px-4 text-sm font-semibold tracking-wide opacity-80 transition-[opacity,background-color] hover:bg-white/10 hover:opacity-100"
+                    className="flex min-h-11 items-center rounded-full px-4 text-[0.95rem] font-medium text-suave transition-colors hover:bg-white/5 hover:text-texto"
                   >
                     {link.name}
                   </a>
@@ -122,19 +123,18 @@ export default function Navbar() {
                 href={whatsapp()}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn hidden !min-h-11 border-transparent bg-sol !py-2 text-[0.8rem] text-[var(--ink-on-sol)] sm:inline-flex"
+                className="btn btn-primary hidden !min-h-11 !px-5 !py-2 text-[0.92rem] sm:inline-flex"
                 data-testid="navbar-cta"
                 {...editAttr("navbar.button")}
               >
                 {navbar.button}
-                <Arrow />
               </a>
             )}
 
             <button
               ref={toggleRef}
               type="button"
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 lg:hidden"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-linha bg-white/5 lg:hidden"
               aria-expanded={open}
               aria-controls="menu-mobile"
               aria-label={open ? "Fechar menu" : navbar?.menuLabel || "Menu"}
@@ -163,18 +163,23 @@ export default function Navbar() {
         id="menu-mobile"
         ref={menuRef}
         hidden={!open}
-        className="tone tone-carvao fixed inset-0 z-[70] flex flex-col justify-between overflow-y-auto px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-28 lg:hidden"
+        data-lenis-prevent
+        className="fixed inset-0 z-[70] flex flex-col justify-between overflow-y-auto bg-fundo px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-28 lg:hidden"
       >
-        <ul className="flex flex-col">
+        <div
+          aria-hidden="true"
+          className="glow -bottom-[30vh] left-1/2 h-[90vh] w-[90vh] -translate-x-1/2"
+          style={{ ["--glow-a" as string]: 0.35 }}
+        />
+        <ul className="relative flex flex-col">
           {links.map((link, index) => (
-            <li key={`${link.href}-${index}`} className="border-b border-white/10">
+            <li key={`${link.href}-${index}`} className="border-b border-linha">
               <a
                 href={link.href}
                 onClick={() => setOpen(false)}
-                className="display flex min-h-16 items-center justify-between py-4 text-[clamp(1.9rem,9vw,3.25rem)]"
+                className="display flex min-h-16 items-center py-4 text-[clamp(2rem,9vw,3.25rem)]"
               >
                 {link.name}
-                <span className="accent text-xl opacity-50">0{index + 1}</span>
               </a>
             </li>
           ))}
@@ -186,11 +191,10 @@ export default function Navbar() {
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => setOpen(false)}
-            className="btn mt-10 w-full border-transparent bg-sol text-[var(--ink-on-sol)]"
+            className="btn btn-primary relative mt-10 w-full"
             {...editAttr("navbar.mobileButton")}
           >
             {navbar.mobileButton || navbar.button}
-            <Arrow />
           </a>
         )}
       </div>

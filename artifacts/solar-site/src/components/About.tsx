@@ -1,6 +1,6 @@
 import { editAttr } from "@/lib/previewBridge";
 import { useSiteContent, useWhatsApp } from "@/lib/siteContent";
-import Arrow from "./Arrow";
+import Glow from "./Glow";
 import Picture from "./Picture";
 import Section from "./Section";
 import SectionHead from "./SectionHead";
@@ -14,67 +14,67 @@ export default function About() {
   if (!about) return null;
 
   return (
-    // Mesma cor de Benefícios: continua o bloco, sem "subir" sobre ele.
-    <Section id="sobre" tone="creme" edit="about" flat>
-      <div className="shell grid gap-12 lg:grid-cols-12 lg:items-center">
-        <div className="relative mx-auto w-full max-w-[32rem] lg:col-span-5 lg:max-w-none">
+    <Section id="sobre" edit="about">
+      <Glow color="var(--c-agua)" strength={0.2} className="-left-[30vmin] top-[5%] h-[110vmin] w-[110vmin]" />
+
+      <div className="shell grid items-center gap-12 lg:grid-cols-12 lg:gap-20">
+        <Reveal className="relative lg:col-span-5">
           <Picture
             src={about.image}
             alt={about.imageAlt}
+            sizes="(min-width: 1024px) 40vw, 92vw"
             ratio="4/5"
-            sizes="(min-width: 1024px) 38vw, 90vw"
-            className="-rotate-2 rounded-[clamp(1.5rem,3vw,2.75rem)] border-2 border-ink bg-carvao"
+            className="rounded-[clamp(1.5rem,3vw,2.75rem)] border border-linha"
             imgClassName="parallax"
             {...editAttr("about.image")}
           />
-
           {(about.badgeNumber || about.badgeText) && (
-            <div className="tone tone-sol absolute -bottom-6 -right-2 flex max-w-[14rem] rotate-3 flex-col gap-1 rounded-3xl border-2 border-carvao p-5 shadow-[6px_6px_0_0_var(--c-carvao)] sm:-right-6">
-              <span className="display text-5xl" {...editAttr("about.badgeNumber")}>
+            <div className="absolute -bottom-6 right-3 flex max-w-[15rem] flex-col gap-1 rounded-3xl border border-linha bg-s2 p-5 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)] sm:-right-6">
+              <span className="display grad-text text-5xl leading-none" {...editAttr("about.badgeNumber")}>
                 {about.badgeNumber}
               </span>
-              <span className="text-sm font-semibold leading-snug" {...editAttr("about.badgeText")}>
+              <span className="text-sm text-suave" {...editAttr("about.badgeText")}>
                 {about.badgeText}
               </span>
             </div>
           )}
-        </div>
+        </Reveal>
 
-        <div className="flex flex-col items-start gap-7 lg:col-span-7">
+        <div className="flex flex-col gap-7 lg:col-span-7">
           <SectionHead base="about" eyebrow={about.eyebrow} title={about.title} size="t-lg" />
 
-          <div className="flex flex-col gap-4">
-            {about.paragraph1 && (
-              <Reveal as="p" className="lead" {...editAttr("about.paragraph1")}>
-                {about.paragraph1}
-              </Reveal>
-            )}
-            {about.paragraph2 && (
-              <Reveal as="p" className="lead" delay={80} {...editAttr("about.paragraph2")}>
-                {about.paragraph2}
-              </Reveal>
-            )}
-          </div>
+          <Reveal delay={120} className="flex flex-col gap-4 text-[1.05rem] text-suave">
+            {about.paragraph1 && <p {...editAttr("about.paragraph1")}>{about.paragraph1}</p>}
+            {about.paragraph2 && <p {...editAttr("about.paragraph2")}>{about.paragraph2}</p>}
+          </Reveal>
 
           {diferenciais.length > 0 && (
-            <ul className="check-list grid gap-x-8 gap-y-3 font-medium sm:grid-cols-2" {...editAttr("about.diferenciais")}>
+            <Reveal
+              as="ul"
+              delay={200}
+              className="check-list grid gap-x-8 gap-y-3.5 sm:grid-cols-2"
+              {...editAttr("about.diferenciais")}
+            >
               {diferenciais.map((item, index) => (
-                <li key={index}>{item}</li>
+                <li key={`${item}-${index}`}>
+                  <span>{item}</span>
+                </li>
               ))}
-            </ul>
+            </Reveal>
           )}
 
           {about.button && (
-            <a
-              href={whatsapp(contact?.whatsappMessageSpecialist)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-solid"
-              {...editAttr("about.button")}
-            >
-              {about.button}
-              <Arrow />
-            </a>
+            <Reveal delay={260}>
+              <a
+                href={whatsapp(contact?.whatsappMessageSpecialist)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-ghost w-full sm:w-auto"
+                {...editAttr("about.button")}
+              >
+                {about.button}
+              </a>
+            </Reveal>
           )}
         </div>
       </div>

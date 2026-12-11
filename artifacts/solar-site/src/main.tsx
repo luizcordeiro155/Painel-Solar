@@ -1,11 +1,16 @@
 import { createRoot } from "react-dom/client";
-import "@fontsource-variable/archivo/wdth.css";
-import "@fontsource/instrument-serif/latin-400-italic.css";
+import "@fontsource-variable/bricolage-grotesque/wdth.css";
+import "@fontsource-variable/instrument-sans/wght.css";
 import App from "./App";
 import "./index.css";
 import "./adminLoginEnhancer";
 import { initMotionTier } from "./lib/motionTier";
+import { initSpotlight, loadScrollKit } from "./lib/scroll";
 
 initMotionTier();
+initSpotlight();
 
 createRoot(document.getElementById("root")!).render(<App />);
+
+// Rolagem suave e cenas: baixadas depois da primeira pintura, só no modo completo.
+if (window.location.pathname !== "/admin") loadScrollKit();

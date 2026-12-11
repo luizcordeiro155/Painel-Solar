@@ -14,7 +14,7 @@ export default function Home() {
       <main>
         <Hero />
         <Numbers />
-        <Suspense fallback={<div className="tone tone-piscina sec min-h-[60vh]" aria-hidden="true" />}>
+        <Suspense fallback={<div className="min-h-[100svh]" aria-hidden="true" />}>
           <HomeRest />
         </Suspense>
       </main>

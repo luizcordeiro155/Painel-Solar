@@ -5,6 +5,7 @@ import Contact from "@/components/Contact";
 import FAQ from "@/components/FAQ";
 import Footer from "@/components/Footer";
 import Gallery from "@/components/Gallery";
+import Heat from "@/components/Heat";
 import HowItWorks from "@/components/HowItWorks";
 import Offer from "@/components/Offer";
 import Services from "@/components/Services";
@@ -25,6 +26,7 @@ export default function HomeRest() {
 
   return (
     <>
+      <Heat />
       <Services />
       <Offer />
       <Benefits />

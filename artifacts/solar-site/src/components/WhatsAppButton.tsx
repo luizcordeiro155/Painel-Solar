@@ -12,7 +12,7 @@ export default function WhatsAppButton() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`Falar com ${brand?.name || "a empresa"} no WhatsApp`}
-      className="pop-in fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-[max(1.25rem,env(safe-area-inset-right))] z-[60] flex h-14 w-14 items-center justify-center rounded-full border-2 border-carvao bg-[#25D366] text-carvao shadow-[4px_4px_0_0_var(--c-carvao)] transition-transform duration-300 hover:-translate-y-1 active:scale-95"
+      className="pop-in fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-[max(1.25rem,env(safe-area-inset-right))] z-[60] flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-[#04140a] shadow-[0_12px_36px_-8px_rgba(37,211,102,0.7)] transition-transform duration-300 hover:-translate-y-1 active:scale-95"
       style={{ ["--pop-delay" as string]: "1200ms" }}
       data-testid="whatsapp-floating-button"
     >

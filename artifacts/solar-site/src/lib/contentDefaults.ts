@@ -8,6 +8,16 @@ export const CONTENT_DEFAULTS = {
   theme: {
     colors: DEFAULT_THEME,
   },
+  // Cena "do frio ao quente": o número sobe enquanto a página esquenta.
+  heat: {
+    title: "Do frio ao banho quente, só com o sol",
+    text: "Os coletores captam o calor do sol e o reservatório térmico guarda a água quente para o banho, a cozinha e a piscina.",
+    coldLabel: "Água fria da rede",
+    hotLabel: "Água aquecida pelo sol",
+    from: "18",
+    to: "60",
+    unit: "°C",
+  },
 };
 
 function isPlainObject(value: unknown): value is Record<string, any> {

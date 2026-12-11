@@ -1,5 +1,4 @@
 import { editAttr } from "@/lib/previewBridge";
-import { splitAccent } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import Reveal from "./motion/Reveal";
 import SplitTitle from "./motion/SplitTitle";
@@ -9,7 +8,7 @@ type SectionHeadProps = {
   base: string;
   eyebrow?: string;
   title?: string;
-  /** Segunda linha vinda de um campo próprio (titleHighlight). Sem ela, a última palavra do título vira o destaque. */
+  /** Segunda linha vinda de um campo próprio (ex.: titleHighlight), em gradiente. */
   highlight?: string;
   titleKey?: string;
   highlightKey?: string;
@@ -31,25 +30,23 @@ export default function SectionHead({
   align = "left",
   className,
 }: SectionHeadProps) {
-  const [line1, line2] = highlight !== undefined ? [title || "", highlight] : splitAccent(title || "");
-  const titlePath = `${base}.${titleKey}`;
-
   return (
-    <header className={cn("flex flex-col gap-5", align === "center" && "items-center text-center", className)}>
+    <header className={cn("flex flex-col gap-6", align === "center" && "items-center text-center", className)}>
       {eyebrow && (
-        <Reveal as="p" className="eyebrow" {...editAttr(`${base}.eyebrow`)}>
+        <Reveal as="p" className="tag" {...editAttr(`${base}.eyebrow`)}>
           {eyebrow}
         </Reveal>
       )}
       <SplitTitle
-        line1={line1}
-        line2={line2}
+        line1={title}
+        line2={highlight}
+        grad2
         size={size}
-        edit1={titlePath}
-        edit2={highlightKey ? `${base}.${highlightKey}` : titlePath}
+        edit1={`${base}.${titleKey}`}
+        edit2={highlightKey ? `${base}.${highlightKey}` : undefined}
       />
       {description && (
-        <Reveal as="p" delay={120} className="lead" {...editAttr(`${base}.description`)}>
+        <Reveal as="p" delay={140} className="lead" {...editAttr(`${base}.description`)}>
           {description}
         </Reveal>
       )}

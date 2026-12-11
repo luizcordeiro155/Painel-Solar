@@ -4,25 +4,26 @@ import { cn } from "@/lib/utils";
 import { useInView } from "./useInView";
 
 type SplitTitleProps = {
-  /** Bloco pesado, em caixa alta. */
   line1?: string;
-  /** Destaque em itálico serifado. */
   line2?: string;
   as?: "h1" | "h2" | "h3";
   /** Classe de tamanho: t-hero, t-xl, t-lg. */
   size?: string;
+  /** Segunda linha com o gradiente solar. */
+  grad2?: boolean;
   /** Caminhos dos campos no admin (clique na prévia). */
   edit1?: string;
   edit2?: string;
   className?: string;
 };
 
-/** Título em duas vozes ("bloco pesado + itálico"), entrando linha a linha. */
+/** Título que sobe linha a linha ao entrar na tela. */
 export default function SplitTitle({
   line1,
   line2,
   as: Tag = "h2",
   size = "t-xl",
+  grad2 = false,
   edit1,
   edit2,
   className,
@@ -42,8 +43,8 @@ export default function SplitTitle({
       {line2 && (
         <span className="line-mask">
           <span
-            className="accent"
-            style={{ "--line-delay": "110ms", fontSize: "1.06em" } as CSSProperties}
+            className={cn(grad2 && "grad-text")}
+            style={{ "--line-delay": "120ms" } as CSSProperties}
             {...(edit2 ? editAttr(edit2) : {})}
           >
             {line2}

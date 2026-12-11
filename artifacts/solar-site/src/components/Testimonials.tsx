@@ -1,100 +1,60 @@
-import { motion } from "framer-motion";
-import { Star, Quote } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { editAttr } from "@/lib/previewBridge";
 import { useSiteContent } from "@/lib/siteContent";
+import Glow from "./Glow";
+import Section from "./Section";
+import SectionHead from "./SectionHead";
+import Reveal from "./motion/Reveal";
+
+type Testimonial = { name?: string; role?: string; content?: string; initials?: string };
 
 export default function Testimonials() {
-  const content = useSiteContent();
-  const testimonialsContent = content?.testimonials;
-  const testimonials = testimonialsContent?.items?.length
-    ? testimonialsContent.items
-    : [
-        {
-          name: "Fernanda Oliveira",
-          role: "Proprietária Residencial — BH/MG",
-          content: "Excelente atendimento desde o primeiro contato. O técnico foi muito atencioso, explicou tudo direitinho e a instalação foi feita em um dia. Minha conta de luz caiu bastante. Super recomendo a WM Soluções!",
-          initials: "FO",
-        },
-        {
-          name: "Ricardo Mendes",
-          role: "Síndico de Condomínio — BH/MG",
-          content: "Contratamos a WM Soluções para instalar aquecedores solares no condomínio. O serviço foi impecável, o prazo foi cumprido e os moradores estão muito satisfeitos com o resultado. Parceria excelente!",
-          initials: "RM",
-        },
-        {
-          name: "Luciana Ferreira",
-          role: "Proprietária de Pousada — MG",
-          content: "Precisava de aquecimento para a piscina e para os quartos. A equipe da WM fez uma consultoria completa e entregou a solução perfeita para a pousada. Atendimento humanizado e trabalho de qualidade.",
-          initials: "LF",
-        },
-      ];
+  const { testimonials } = useSiteContent();
+  const items: Testimonial[] = Array.isArray(testimonials?.items) ? testimonials.items : [];
+
+  if (!testimonials || !items.length) return null;
 
   return (
-    <section className="py-24 bg-slate-50 dark:bg-slate-900/50">
-      <div className="container mx-auto px-4 md:px-6">
-        <div className="text-center max-w-3xl mx-auto mb-16">
-          <motion.span
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            className="inline-block text-sm font-semibold text-primary uppercase tracking-wider mb-3"
-          >
-            {testimonialsContent?.eyebrow || "Depoimentos"}
-          </motion.span>
-          <motion.h2
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-3xl md:text-4xl font-black mb-4 text-foreground"
-          >
-            {testimonialsContent?.title || "O que nossos clientes dizem"}
-          </motion.h2>
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.1 }}
-            className="text-lg text-muted-foreground"
-          >
-            {testimonialsContent?.description || "A satisfação dos nossos clientes é o nosso maior resultado."}
-          </motion.p>
-        </div>
+    <Section edit="testimonials">
+      <Glow strength={0.18} className="left-1/2 top-[20%] h-[100vmin] w-[150vmin] -translate-x-1/2" />
 
-        <div className="grid md:grid-cols-3 gap-8">
-          {testimonials.map((t: any, index: number) => (
-            <motion.div
-              key={t.name || index}
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: index * 0.1 }}
-            >
-              <Card className="h-full border-none shadow-lg bg-card">
-                <CardContent className="p-8 flex flex-col h-full">
-                  <Quote className="text-primary/30 mb-4" size={36} />
-                  <div className="flex text-yellow-400 mb-4">
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} size={16} fill="currentColor" />
-                    ))}
-                  </div>
-                  <p className="text-foreground/80 leading-relaxed mb-8 flex-1 text-sm md:text-base italic">
-                    &quot;{t.content}&quot;
-                  </p>
-                  <div className="flex items-center gap-4 mt-auto">
-                    <div className="w-12 h-12 rounded-full bg-primary/10 border-2 border-primary/20 flex items-center justify-center font-black text-primary text-sm">
-                      {t.initials}
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-foreground text-sm">{t.name}</h4>
-                      <p className="text-xs text-muted-foreground">{t.role}</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </motion.div>
+      <div className="shell flex flex-col gap-14">
+        <SectionHead
+          base="testimonials"
+          eyebrow={testimonials.eyebrow}
+          title={testimonials.title}
+          description={testimonials.description}
+          align="center"
+        />
+
+        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" {...editAttr("testimonials.items")}>
+          {items.map((item, index) => (
+            <Reveal as="li" key={index} delay={index * 100} className="panel spot flex flex-col justify-between gap-8">
+              <blockquote
+                className="text-[1.1rem] leading-relaxed text-texto/90"
+                {...editAttr(`testimonials.items.${index}.content`)}
+              >
+                “{item?.content}”
+              </blockquote>
+              <footer className="flex items-center gap-4">
+                <span
+                  aria-hidden="true"
+                  className="display flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[image:var(--grad-sol)] text-[0.95rem] text-[var(--ink-on-sol)]"
+                >
+                  {item?.initials || item?.name?.slice(0, 1)}
+                </span>
+                <span className="flex min-w-0 flex-col">
+                  <cite className="font-semibold not-italic" {...editAttr(`testimonials.items.${index}.name`)}>
+                    {item?.name}
+                  </cite>
+                  <span className="text-sm text-suave" {...editAttr(`testimonials.items.${index}.role`)}>
+                    {item?.role}
+                  </span>
+                </span>
+              </footer>
+            </Reveal>
           ))}
-        </div>
+        </ul>
       </div>
-    </section>
+    </Section>
   );
 }

@@ -6,37 +6,45 @@ import Reveal from "./motion/Reveal";
 
 export default function Benefits() {
   const { benefits } = useSiteContent();
-  const items: any[] = Array.isArray(benefits?.items) ? benefits.items : [];
+  const items: { title?: string; description?: string }[] = Array.isArray(benefits?.items) ? benefits.items : [];
 
   if (!benefits) return null;
 
   return (
-    <Section id="beneficios" tone="creme" edit="benefits">
-      <div className="shell">
-        <SectionHead base="benefits" eyebrow={benefits.eyebrow} title={benefits.title} description={benefits.description} />
+    <Section id="beneficios" edit="benefits">
+      <div className="hairline absolute inset-x-0 top-0" />
 
-        {items.length > 0 && (
-          <ul className="mt-[clamp(2.5rem,5vw,5rem)] grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map((item, index) => (
-              <Reveal
-                as="li"
-                key={index}
-                delay={Math.min(index, 6) * 60}
-                className="card group flex flex-col gap-4 bg-white/50 transition-colors duration-300 hover:bg-ambar"
+      <div className="shell grid gap-12 lg:grid-cols-12 lg:gap-16">
+        <div className="lg:col-span-5">
+          <SectionHead
+            base="benefits"
+            eyebrow={benefits.eyebrow}
+            title={benefits.title}
+            description={benefits.description}
+            size="t-lg"
+            className="lg:sticky lg:top-32"
+          />
+        </div>
+
+        <ul className="flex flex-col lg:col-span-7" {...editAttr("benefits.items")}>
+          {items.map((item, index) => (
+            <Reveal
+              as="li"
+              key={index}
+              className="group grid gap-2 border-t border-linha py-7 last:border-b sm:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] sm:gap-8"
+            >
+              <h3
+                className="display t-md transition-colors duration-500 group-hover:text-ouro"
+                {...editAttr(`benefits.items.${index}.title`)}
               >
-                <span className="outline-num text-[clamp(2.75rem,5vw,4.5rem)]" aria-hidden="true">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <h3 className="display t-md" {...editAttr(`benefits.items.${index}.title`)}>
-                  {item?.title}
-                </h3>
-                <p className="text-ink-soft" {...editAttr(`benefits.items.${index}.description`)}>
-                  {item?.description}
-                </p>
-              </Reveal>
-            ))}
-          </ul>
-        )}
+                {item?.title}
+              </h3>
+              <p className="text-suave" {...editAttr(`benefits.items.${index}.description`)}>
+                {item?.description}
+              </p>
+            </Reveal>
+          ))}
+        </ul>
       </div>
     </Section>
   );

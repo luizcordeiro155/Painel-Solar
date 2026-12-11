@@ -1,25 +1,35 @@
+/**
+ * Paleta complementar (azul ↔ laranja), pensada como temperatura:
+ * o azul é a água fria e a noite, o laranja é o sol e a água quente.
+ * 60% fundo escuro, 30% azul/superfícies, 10% laranja para o que importa.
+ */
 export type ThemeColors = {
+  /** Azul-noite: base escura de todo o site. */
+  fundo: string;
+  /** Branco quente: texto. */
+  texto: string;
+  /** Laranja solar: botões e destaques. */
   sol: string;
-  ambar: string;
-  piscina: string;
-  creme: string;
-  carvao: string;
+  /** Âmbar: segunda cor quente, usada nos gradientes. */
+  ouro: string;
+  /** Azul vivo: água e brilhos frios. */
+  agua: string;
 };
 
 export type Tone = keyof ThemeColors;
 
-export const TONES: Tone[] = ["sol", "ambar", "piscina", "creme", "carvao"];
+export const TONES: Tone[] = ["fundo", "texto", "sol", "ouro", "agua"];
 
 export const DEFAULT_THEME: ThemeColors = {
+  fundo: "#060B16",
+  texto: "#FBF4EA",
   sol: "#FF5A1F",
-  ambar: "#FFC531",
-  piscina: "#1557FF",
-  creme: "#F5EFE4",
-  carvao: "#17120E",
+  ouro: "#FFB627",
+  agua: "#2B6BFF",
 };
 
-const INK_DARK = DEFAULT_THEME.carvao;
-const INK_LIGHT = DEFAULT_THEME.creme;
+const INK_DARK = DEFAULT_THEME.fundo;
+const INK_LIGHT = DEFAULT_THEME.texto;
 
 export function isHex(value: unknown): value is string {
   return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value);
