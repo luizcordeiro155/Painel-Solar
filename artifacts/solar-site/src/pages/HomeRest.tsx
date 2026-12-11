@@ -27,10 +27,10 @@ export default function HomeRest() {
   return (
     <>
       <Heat />
+      <About />
       <Services />
       <Offer />
       <Benefits />
-      <About />
       <HowItWorks />
       <Gallery />
       <Testimonials />

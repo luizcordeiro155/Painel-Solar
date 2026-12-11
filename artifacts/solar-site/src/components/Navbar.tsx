@@ -16,6 +16,47 @@ export default function Navbar() {
   const sentinelRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const [active, setActive] = useState("");
+  const hrefs = links.map((link) => link.href).join("|");
+
+  // Menu-guia: marca a seção em que a pessoa está e mostra o quanto da página já passou.
+  useEffect(() => {
+    let frame = 0;
+
+    const update = () => {
+      frame = 0;
+      const line = window.innerHeight * 0.42;
+      let current = "";
+
+      for (const href of hrefs.split("|")) {
+        if (!href.startsWith("#") || href.length < 2) continue;
+        const target = document.getElementById(href.slice(1));
+        if (target && target.getBoundingClientRect().top <= line) current = href;
+      }
+
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      navRef.current?.style.setProperty("--nav-p", String(max > 0 ? Math.min(1, window.scrollY / max) : 0));
+      setActive(current);
+    };
+
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    // As seções de baixo chegam depois (carregamento sob demanda).
+    const late = window.setInterval(onScroll, 1500);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearInterval(late);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [hrefs]);
 
   // Ganha fundo depois de 40 px de rolagem, sem ouvir o evento de scroll.
   useEffect(() => {
@@ -74,9 +115,10 @@ export default function Navbar() {
         className="fixed inset-x-0 top-0 z-[80] px-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-5"
       >
         <nav
+          ref={navRef}
           aria-label="Principal"
           className={cn(
-            "mx-auto flex max-w-[1560px] items-center justify-between gap-3 rounded-full border py-2 pl-3 pr-2 transition-[background-color,border-color,box-shadow] duration-500",
+            "relative mx-auto flex max-w-[1560px] items-center justify-between gap-3 rounded-full border py-2 pl-3 pr-2 transition-[background-color,border-color,box-shadow] duration-500",
             scrolled || open
               ? "border-linha bg-[color-mix(in_oklab,var(--c-fundo)_86%,transparent)] shadow-[0_18px_50px_-20px_rgba(0,0,0,0.8)] backdrop-blur-md"
               : "border-transparent bg-transparent",
@@ -108,7 +150,11 @@ export default function Navbar() {
                 <li key={`${link.href}-${index}`}>
                   <a
                     href={link.href}
-                    className="flex min-h-11 items-center rounded-full px-4 text-[0.95rem] font-medium text-suave transition-colors hover:bg-white/5 hover:text-texto"
+                    aria-current={active === link.href ? "location" : undefined}
+                    className={cn(
+                      "flex min-h-11 items-center rounded-full px-4 text-[0.95rem] font-medium transition-colors duration-300 hover:text-texto",
+                      active === link.href ? "bg-white/10 text-texto" : "text-suave hover:bg-white/5",
+                    )}
                   >
                     {link.name}
                   </a>
@@ -156,6 +202,7 @@ export default function Navbar() {
               </span>
             </button>
           </div>
+          <span aria-hidden="true" className="nav-progress" />
         </nav>
       </header>
 
@@ -177,7 +224,11 @@ export default function Navbar() {
               <a
                 href={link.href}
                 onClick={() => setOpen(false)}
-                className="display flex min-h-16 items-center py-4 text-[clamp(2rem,9vw,3.25rem)]"
+                aria-current={active === link.href ? "location" : undefined}
+                className={cn(
+                  "display flex min-h-16 items-center py-4 text-[clamp(2rem,9vw,3.25rem)]",
+                  active === link.href && "grad-text",
+                )}
               >
                 {link.name}
               </a>

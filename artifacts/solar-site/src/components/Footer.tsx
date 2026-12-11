@@ -1,5 +1,6 @@
 import { editAttr } from "@/lib/previewBridge";
 import { telUrl, useSiteContent, useWhatsApp } from "@/lib/siteContent";
+import BrandMark from "./BrandMark";
 import Picture from "./Picture";
 
 const DEVELOPER_CREDIT = {
@@ -146,22 +147,7 @@ export default function Footer() {
         </div>
       </div>
 
-      {/* Assinatura: o nome da marca nascendo no horizonte */}
-      {brand?.name && (
-        <p
-          aria-hidden="true"
-          className="display pointer-events-none -mb-[0.2em] select-none whitespace-nowrap text-center text-[clamp(4rem,19vw,26rem)] leading-[0.8]"
-          style={{
-            background:
-              "linear-gradient(180deg, color-mix(in oklab, var(--c-ouro) 90%, transparent), color-mix(in oklab, var(--c-sol) 55%, transparent) 45%, transparent 88%)",
-            WebkitBackgroundClip: "text",
-            backgroundClip: "text",
-            color: "transparent",
-          }}
-        >
-          {brand.name}
-        </p>
-      )}
+      <BrandMark part1={brand?.namePart1} part2={brand?.namePart2} />
     </footer>
   );
 }

@@ -24,7 +24,7 @@ export function loadScrollKit(): Promise<ScrollKit> | null {
       const ScrollTrigger = triggerModule.ScrollTrigger;
       gsap.registerPlugin(ScrollTrigger);
 
-      const lenis = new lenisModule.default({ anchors: true, lerp: 0.11 });
+      const lenis = new lenisModule.default({ lerp: 0.11 });
       lenisInstance = lenis;
       lenis.on("scroll", ScrollTrigger.update);
       gsap.ticker.add((time) => lenis.raf(time * 1000));
@@ -112,4 +112,50 @@ export function initSpotlight() {
     },
     { passive: true },
   );
+}
+
+const ANCHOR_OFFSET = 88;
+
+/**
+ * Leva a página até uma seção (#id) e confere a chegada: como as cenas presas
+ * mudam a altura da página, corrige o destino se ele tiver se deslocado no caminho.
+ */
+export function scrollToSection(hash: string, attempt = 0) {
+  if (hash.length < 2) return false;
+  const target = document.getElementById(decodeURIComponent(hash.slice(1)));
+  if (!target) return false;
+
+  const top = hash === "#inicio" ? 0 : Math.max(0, target.getBoundingClientRect().top + window.scrollY - ANCHOR_OFFSET);
+
+  if (!lenisInstance) {
+    window.scrollTo({ top, behavior: motionTier === "full" ? "smooth" : "auto" });
+    return true;
+  }
+
+  const distance = Math.abs(top - window.scrollY);
+  lenisInstance.scrollTo(top, {
+    duration: Math.min(1.8, 0.7 + distance / 9000),
+    easing: (t: number) => 1 - Math.pow(1 - t, 4),
+    force: true,
+    onComplete: () => {
+      const offBy = hash === "#inicio" ? 0 : target.getBoundingClientRect().top - ANCHOR_OFFSET;
+      if (Math.abs(offBy) > 6 && attempt < 2) scrollToSection(hash, attempt + 1);
+    },
+  });
+  return true;
+}
+
+/** Todos os links internos (#seção) do site passam por scrollToSection. */
+export function initAnchorLinks() {
+  if (typeof document === "undefined") return;
+
+  document.addEventListener("click", (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>('a[href^="#"]');
+    const hash = link?.getAttribute("href") ?? "";
+    if (!link || !scrollToSection(hash)) return;
+
+    event.preventDefault();
+    history.replaceState(null, "", hash);
+  });
 }

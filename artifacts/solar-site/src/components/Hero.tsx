@@ -3,18 +3,21 @@ import { editAttr } from "@/lib/previewBridge";
 import { useScrollScene } from "@/lib/scroll";
 import { useSiteContent, useWhatsApp } from "@/lib/siteContent";
 import Glow from "./Glow";
+import HeroLogo, { type HeroProgress } from "./HeroLogo";
 import Picture from "./Picture";
 import SplitTitle from "./motion/SplitTitle";
 
 /**
- * Cena de abertura: o sol nasce atrás do título e, conforme a página rola,
- * sobe e se abre como uma janela para a foto de uma instalação real.
+ * Cena de abertura: a logo da WM Solares, em 3D, se monta ao lado do título.
+ * Ao rolar, ela se desmonta (o sol sobe, as letras abrem, a placa vem para a
+ * frente) e a foto de uma instalação real sobe por trás, inclinada, até assentar.
  */
 export default function Hero() {
-  const { hero, contact } = useSiteContent();
+  const { hero, contact, brand } = useSiteContent();
   const whatsapp = useWhatsApp();
   const badges: string[] = Array.isArray(hero?.badges) ? hero.badges.filter(Boolean) : [];
   const sceneRef = useRef<HTMLElement>(null);
+  const progress = useRef<HeroProgress>({ value: 0 });
 
   useScrollScene(sceneRef, ({ gsap }, root) => {
     const q = gsap.utils.selector(root);
@@ -22,19 +25,25 @@ export default function Hero() {
     gsap
       .timeline({
         defaults: { ease: "none" },
-        scrollTrigger: { trigger: root, start: "top top", end: "bottom bottom", scrub: true },
+        scrollTrigger: {
+          trigger: root,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: true,
+          onUpdate: (self) => (progress.current.value = self.progress),
+        },
       })
-      .to(q(".hero-copy"), { yPercent: -14, autoAlpha: 0, duration: 0.3 }, 0.06)
-      .to(q(".hero-sun"), { y: () => -window.innerHeight * 0.36, scale: 1.3, duration: 0.46 }, 0)
-      .to(q(".hero-horizon"), { opacity: 0.4, duration: 0.5 }, 0)
+      .to(q(".hero-copy"), { yPercent: -10, autoAlpha: 0, duration: 0.22 }, 0.03)
+      .to(q(".hero-horizon"), { yPercent: -28, scale: 1.25, duration: 0.6 }, 0)
       .fromTo(
-        q(".hero-portal"),
-        { clipPath: "circle(0% at 50% 64%)" },
-        { clipPath: "circle(125% at 50% 64%)", ease: "power2.in", duration: 0.5 },
-        0.36,
+        q(".hero-photo"),
+        { yPercent: 118, rotateX: 34, scale: 0.72 },
+        { yPercent: 0, rotateX: 0, scale: 1, ease: "power2.out", duration: 0.46 },
+        0.34,
       )
-      .fromTo(q(".hero-portal-img"), { scale: 1.3 }, { scale: 1, duration: 0.64 }, 0.36)
-      .fromTo(q(".hero-portal-caption"), { y: 50, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.18 }, 0.78);
+      .to(q(".hero-logo"), { autoAlpha: 0, duration: 0.16 }, 0.62)
+      .fromTo(q(".hero-photo-img"), { scale: 1.25 }, { scale: 1, duration: 0.5 }, 0.34)
+      .fromTo(q(".hero-photo-caption > *"), { y: 40, autoAlpha: 0 }, { y: 0, autoAlpha: 1, stagger: 0.04, duration: 0.14 }, 0.76);
   });
 
   const caption = (
@@ -63,30 +72,19 @@ export default function Hero() {
       data-section="hero"
       data-pin=""
       className="scene"
-      style={{ "--scene-h": "250svh" } as CSSProperties}
+      style={{ "--scene-h": "280svh" } as CSSProperties}
     >
-      <div className="scene-pin flex flex-col overflow-hidden">
+      <div className="scene-pin hero-stage flex flex-col overflow-hidden">
         <div className="dots" />
-        <Glow color="var(--c-agua)" strength={0.2} className="-left-[20vmin] -top-[30vmin] h-[110vmin] w-[110vmin]" />
+        <Glow color="var(--c-agua)" strength={0.22} className="-left-[25vmin] -top-[35vmin] h-[120vmin] w-[120vmin]" />
         <Glow
-          strength={0.55}
-          className="hero-horizon pulse-glow -bottom-[95vmin] left-1/2 h-[190vmin] w-[230vmin] -translate-x-1/2"
+          strength={0.42}
+          className="hero-horizon pulse-glow -bottom-[70vmin] left-[62%] h-[150vmin] w-[190vmin] -translate-x-1/2"
         />
 
-        {/* O sol */}
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-[34vmin] left-1/2 -z-[1] -translate-x-1/2">
-          <div
-            className="hero-sun h-[62vmin] w-[62vmin] rounded-full"
-            style={{
-              background:
-                "radial-gradient(circle at 50% 32%, color-mix(in oklab, var(--c-ouro) 45%, white), var(--c-ouro) 34%, var(--c-sol) 72%, color-mix(in oklab, var(--c-sol) 70%, black))",
-              boxShadow:
-                "0 0 90px 20px color-mix(in oklab, var(--c-sol) 55%, transparent), 0 0 240px 90px color-mix(in oklab, var(--c-ouro) 22%, transparent)",
-            }}
-          />
-        </div>
+        <HeroLogo logo={brand?.logo} progress={progress} />
 
-        <div className="hero-copy shell relative z-10 flex flex-1 flex-col items-center justify-center gap-6 pb-[30vmin] pt-28 text-center">
+        <div className="hero-copy shell relative z-10 flex flex-1 flex-col items-center justify-end gap-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-24 text-center lg:items-start lg:justify-center lg:pb-10 lg:text-left">
           {hero?.socialProof && (
             <p className="tag pop-in" {...editAttr("hero.socialProof")}>
               {hero.socialProof}
@@ -101,12 +99,12 @@ export default function Hero() {
             grad2
             edit1="hero.titleLine1"
             edit2="hero.titleLine2"
-            className="max-w-[12em]"
+            className="max-w-[11em] lg:max-w-[min(9.5em,56vw)]"
           />
 
           {hero?.description && (
             <p
-              className="lead pop-in max-w-[36em]"
+              className="lead pop-in max-w-[34em] lg:max-w-[min(34em,46vw)]"
               style={{ "--pop-delay": "350ms" } as CSSProperties}
               {...editAttr("hero.description")}
             >
@@ -115,7 +113,7 @@ export default function Hero() {
           )}
 
           <div
-            className="pop-in flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row"
+            className="pop-in flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row lg:justify-start"
             style={{ "--pop-delay": "480ms" } as CSSProperties}
           >
             {hero?.primaryButton && (
@@ -145,25 +143,26 @@ export default function Hero() {
           </div>
         </div>
 
-        {/* A janela: o sol se abre e revela a foto (só no modo completo) */}
-        <div className="hero-portal only-full absolute inset-0 z-20" style={{ clipPath: "circle(0% at 50% 64%)" }}>
-          <Picture
-            src={hero?.background}
-            alt={hero?.backgroundAlt}
-            sizes="100vw"
-            priority
-            className="absolute inset-0 h-full w-full"
-            imgClassName="hero-portal-img"
-          />
-          <div className="absolute inset-0 bg-[linear-gradient(180deg,color-mix(in_oklab,var(--c-fundo)_35%,transparent),transparent_40%,color-mix(in_oklab,var(--c-fundo)_92%,transparent))]" />
-          <div className="hero-portal-caption shell absolute inset-x-0 bottom-[max(2.5rem,env(safe-area-inset-bottom))] flex flex-col gap-5">
-            {caption}
+        {/* A foto sobe inclinada e assenta (só no modo completo) */}
+        <div className="hero-photo-wrap only-full pointer-events-none absolute inset-0 z-20">
+          <div className="hero-photo absolute inset-x-[max(0.75rem,2.5vw)] bottom-[max(0.75rem,2.5vh)] top-[5.25rem] overflow-hidden rounded-[clamp(1.25rem,2.6vw,2.75rem)] border border-linha shadow-[0_-30px_120px_-30px_color-mix(in_oklab,var(--c-sol)_55%,transparent)]">
+            <Picture
+              src={hero?.background}
+              alt={hero?.backgroundAlt}
+              sizes="100vw"
+              className="absolute inset-0 h-full w-full"
+              imgClassName="hero-photo-img"
+            />
+            <div className="absolute inset-0 bg-[linear-gradient(180deg,color-mix(in_oklab,var(--c-fundo)_20%,transparent),transparent_38%,color-mix(in_oklab,var(--c-fundo)_94%,transparent))]" />
+            <div className="hero-photo-caption absolute inset-x-0 bottom-0 flex flex-col gap-5 p-[clamp(1.25rem,4vw,3.5rem)]">
+              {caption}
+            </div>
           </div>
         </div>
       </div>
 
       {/* Versão estática da foto (modo leve e prévia do admin) */}
-      <div className="only-lite shell relative z-10 -mt-[16vmin] flex flex-col gap-8 pb-16">
+      <div className="only-lite shell relative z-10 flex flex-col gap-8 pb-16 pt-6">
         <Picture
           src={hero?.background}
           alt={hero?.backgroundAlt}

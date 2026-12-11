@@ -5,10 +5,11 @@ import App from "./App";
 import "./index.css";
 import "./adminLoginEnhancer";
 import { initMotionTier } from "./lib/motionTier";
-import { initSpotlight, loadScrollKit } from "./lib/scroll";
+import { initAnchorLinks, initSpotlight, loadScrollKit } from "./lib/scroll";
 
 initMotionTier();
 initSpotlight();
+initAnchorLinks();
 
 createRoot(document.getElementById("root")!).render(<App />);
 
