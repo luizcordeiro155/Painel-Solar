@@ -27,9 +27,23 @@ export default function Hero() {
     // Distância da logo até o centro do palco (recalculada a cada redimensionamento).
     const toCenter = (axis: "x" | "y") => () => {
       if (!logo || !stage) return 0;
+      // Posição dentro do palco pelo layout (sem contar o transform que a própria animação aplica).
+      let left = 0;
+      let top = 0;
+      for (let node: HTMLElement | null = logo; node && node !== stage; node = node.offsetParent as HTMLElement | null) {
+        left += node.offsetLeft;
+        top += node.offsetTop;
+      }
       return axis === "x"
-        ? stage.clientWidth / 2 - (logo.offsetLeft + logo.offsetWidth / 2)
-        : stage.clientHeight / 2 - (logo.offsetTop + logo.offsetHeight / 2);
+        ? stage.clientWidth / 2 - (left + logo.offsetWidth / 2)
+        : stage.clientHeight / 2 - (top + logo.offsetHeight / 2);
+    };
+
+    // No centro a logo ocupa uma fatia fixa do palco, seja qual for o tamanho em que começou.
+    const grown = (extra = 1) => () => {
+      if (!logo || !stage || !logo.offsetWidth) return 1.22 * extra;
+      const target = Math.min(stage.clientWidth * 0.6, stage.clientHeight * 0.42);
+      return Math.max(1.22, target / logo.offsetWidth) * extra;
     };
 
     gsap
@@ -40,7 +54,7 @@ export default function Hero() {
       .to(q(".hero-copy"), { yPercent: -10, autoAlpha: 0, duration: 0.16 }, 0.02)
       .to(q(".hero-horizon"), { yPercent: -28, scale: 1.25, duration: 0.6 }, 0)
       // A logo vai para o centro e cresce; os letreiros passam por trás em sentidos opostos.
-      .to(q(".hero-logo-image"), { x: toCenter("x"), y: toCenter("y"), scale: 1.22, ease: "power2.inOut", duration: 0.3 }, 0.03)
+      .to(q(".hero-logo-image"), { x: toCenter("x"), y: toCenter("y"), scale: grown(), ease: "power2.inOut", duration: 0.3 }, 0.03)
       .to(q(".hero-words"), { opacity: 1, duration: 0.1 }, 0.22)
       .fromTo(q(".hero-words-a"), { xPercent: 6 }, { xPercent: -42, duration: 0.6 }, 0.06)
       .fromTo(q(".hero-words-b"), { xPercent: -48 }, { xPercent: 0, duration: 0.6 }, 0.06)
@@ -50,7 +64,7 @@ export default function Hero() {
         { yPercent: 0, rotateX: 0, scale: 1, ease: "power2.out", duration: 0.42 },
         0.42,
       )
-      .to(q(".hero-logo-image"), { scale: 1.9, autoAlpha: 0, ease: "power1.in", duration: 0.16 }, 0.5)
+      .to(q(".hero-logo-image"), { scale: grown(1.55), autoAlpha: 0, ease: "power1.in", duration: 0.16 }, 0.5)
       .to(q(".hero-words"), { opacity: 0, duration: 0.14 }, 0.56)
       .fromTo(q(".hero-photo-img"), { scale: 1.25 }, { scale: 1, duration: 0.46 }, 0.42)
       .fromTo(q(".hero-photo-caption > *"), { y: 40, autoAlpha: 0 }, { y: 0, autoAlpha: 1, stagger: 0.04, duration: 0.12 }, 0.8);
@@ -100,7 +114,7 @@ export default function Hero() {
 
         <HeroLogo logo={brand?.logo} alt={brand?.name} />
 
-        <div className="hero-copy shell relative z-10 flex flex-1 flex-col items-center justify-end gap-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-24 text-center lg:items-start lg:justify-center lg:pb-10 lg:text-left">
+        <div className="hero-copy shell relative z-10 flex flex-none flex-col items-center justify-end gap-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-2 text-center sm:gap-5 lg:flex-1 lg:pt-24 lg:items-start lg:justify-center lg:pb-10 lg:text-left">
           {hero?.socialProof && (
             <p className="tag pop-in" {...editAttr("hero.socialProof")}>
               {hero.socialProof}

@@ -264,7 +264,7 @@
     text-wrap: balance;
   }
 
-  .t-hero { font-size: clamp(1.8rem, min(10.5vw, 7.4svh), 5rem); }
+  .t-hero { font-size: clamp(1.6rem, min(8.4vw, 5.2svh), 4.5rem); }
   @media (min-width: 1024px) {
     .t-hero { font-size: clamp(2.6rem, min(5.1vw, 11svh), 7.25rem); }
   }
@@ -663,11 +663,27 @@
      a logo encolhe para nunca encostar no texto. */
   @media (max-width: 1023px) and (max-height: 600px) {
     .hero-stage { --logo-w: min(40vw, 19svh); }
-    .hero-stage .hero-logo-image { top: 4.6rem; }
+  }
+  /* Celular: o texto do topo fica compacto para sobrar altura para a logo */
+  @media (max-width: 639px) {
+    .hero-copy .tag { font-size: 0.76rem; padding: 0.4em 0.85em 0.4em 0.7em; }
+    .hero-copy .lead { font-size: 0.95rem; line-height: 1.5; }
+    .hero-copy .btn { min-height: 3.1rem; padding-block: 0.7rem; }
+  }
+  @media (max-width: 1023px) and (max-height: 720px) {
+    .hero-desc {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 4;
+      line-clamp: 4;
+      overflow: hidden;
+    }
+  }
+  @media (max-width: 1023px) and (max-height: 600px) {
+    .hero-desc { -webkit-line-clamp: 3; line-clamp: 3; }
   }
   @media (max-width: 340px) {
     .hero-stage { --logo-w: min(40vw, 15svh); }
-    .hero-stage .hero-logo-image { top: 4.6rem; }
     .hero-desc {
       display: -webkit-box;
       -webkit-box-orient: vertical;
@@ -681,19 +697,44 @@
   .hero-photo { transform-origin: 50% 100%; will-change: transform; }
 
   /* A logo oficial: o fundo escuro do arquivo some no fundo da página (screen) */
+  /*
+   * Celular e tablet: a logo mora num espaço próprio, entre o menu e o texto.
+   * Esse espaço é o que sobra da tela depois do texto, e a logo nunca passa dele:
+   * se o texto crescer (fonte maior, tela baixa, barra do navegador), ela encolhe em vez de ficar por cima.
+   */
+  .hero-logo {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    margin-top: 5rem;
+    container-type: size;
+  }
+  html[data-motion="lite"] .hero-logo { min-height: 9rem; }
+
   .hero-logo-image {
+    --w: min(62vw, 34svh, 94cqh);
     position: absolute;
     /* Sem translate/scale aqui: a animação de rolagem (GSAP) controla o transform deste elemento */
-    left: calc(50% - var(--logo-w) / 2);
-    top: 5.25rem;
-    width: var(--logo-w);
+    left: calc(50% - var(--w) / 2);
+    top: calc(50% - var(--w) / 2);
+    width: var(--w);
     aspect-ratio: 1;
     perspective: 900px;
     mix-blend-mode: screen;
   }
 
+  /* Computador: logo à direita do texto, solta sobre o palco */
   @media (min-width: 1024px) {
+    .hero-logo {
+      position: absolute;
+      inset: 0;
+      margin-top: 0;
+      container-type: normal;
+    }
+    html[data-motion="lite"] .hero-logo { min-height: 0; }
     .hero-logo-image {
+      --w: var(--logo-w);
       left: calc(80% - var(--logo-w) / 2);
       top: calc(52% - var(--logo-w) / 2);
     }
