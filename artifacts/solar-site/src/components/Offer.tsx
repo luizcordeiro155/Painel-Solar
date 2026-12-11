@@ -13,7 +13,7 @@ export default function Offer() {
   if (!offer) return null;
 
   return (
-    <Section id="oferta" edit="offer">
+    <Section tone="sol" id="oferta" edit="offer">
       <div className="hairline absolute inset-x-0 top-0" />
       <Glow strength={0.3} className="-left-[35vmin] top-[10%] h-[120vmin] w-[120vmin]" />
 

@@ -115,7 +115,7 @@ export default function Hero() {
             grad2
             edit1="hero.titleLine1"
             edit2="hero.titleLine2"
-            className="max-w-[11em] lg:max-w-[min(9.5em,54vw)]"
+            className="max-w-[11em] lg:max-w-[min(11.5em,56vw)]"
           />
 
           {hero?.description && (

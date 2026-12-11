@@ -11,7 +11,7 @@ export default function FAQ() {
   if (!faq || !items.length) return null;
 
   return (
-    <Section id="faq" edit="faq">
+    <Section tone="chumbo" id="faq" edit="faq">
       <div className="hairline absolute inset-x-0 top-0" />
 
       <div className="shell grid gap-12 lg:grid-cols-12 lg:gap-16">
@@ -28,8 +28,8 @@ export default function FAQ() {
 
         <div className="flex flex-col lg:col-span-7" {...editAttr("faq.items")}>
           {items.map((item, index) => (
-            <Reveal key={index} delay={index * 50}>
-              <details className="faq-item group border-t border-linha" name="faq">
+            <Reveal key={index} delay={index * 50} className="row-line">
+              <details className="faq-item group" name="faq">
                 <summary className="flex min-h-16 items-center justify-between gap-6 py-5">
                   <span className="display t-md" {...editAttr(`faq.items.${index}.question`)}>
                     {item?.question}

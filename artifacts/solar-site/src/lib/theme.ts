@@ -1,10 +1,13 @@
 /**
- * Paleta complementar (azul ↔ laranja), pensada como temperatura:
- * o azul é a água fria e a noite, o laranja é o sol e a água quente.
- * 60% fundo escuro, 30% azul/superfícies, 10% laranja para o que importa.
+ * Paleta do setor solar, cada cor com um trabalho só:
+ * - chumbo (fundo): base sólida que faz as cores vivas aparecerem — 60% da página;
+ * - azul (agua): tecnologia, confiança e céu limpo — 30%, em superfícies e brilhos;
+ * - laranja + amarelo (sol, ouro): o sol e a energia — 10%, só no que pede ação;
+ * - verde (eco): economia e sustentabilidade — reservado a esses sinais.
+ * Azul e laranja são complementares: é o contraste entre a técnica e o calor do sol.
  */
 export type ThemeColors = {
-  /** Azul-noite: base escura de todo o site. */
+  /** Chumbo: base escura de todo o site. */
   fundo: string;
   /** Branco quente: texto. */
   texto: string;
@@ -14,18 +17,21 @@ export type ThemeColors = {
   ouro: string;
   /** Azul vivo: água e brilhos frios. */
   agua: string;
+  /** Verde: economia e sustentabilidade. */
+  eco: string;
 };
 
 export type Tone = keyof ThemeColors;
 
-export const TONES: Tone[] = ["fundo", "texto", "sol", "ouro", "agua"];
+export const TONES: Tone[] = ["fundo", "texto", "sol", "ouro", "agua", "eco"];
 
 export const DEFAULT_THEME: ThemeColors = {
-  fundo: "#060B16",
-  texto: "#FBF4EA",
-  sol: "#FF5A1F",
-  ouro: "#FFB627",
-  agua: "#2B6BFF",
+  fundo: "#0B1018",
+  texto: "#F6F3EC",
+  sol: "#FF6B1A",
+  ouro: "#FFC42E",
+  agua: "#2E7CF6",
+  eco: "#35D07F",
 };
 
 const INK_DARK = DEFAULT_THEME.fundo;

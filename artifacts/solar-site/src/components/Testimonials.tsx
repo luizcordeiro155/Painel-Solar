@@ -14,7 +14,7 @@ export default function Testimonials() {
   if (!testimonials || !items.length) return null;
 
   return (
-    <Section edit="testimonials">
+    <Section tone="sol" edit="testimonials">
       <Glow strength={0.18} className="left-1/2 top-[20%] h-[100vmin] w-[150vmin] -translate-x-1/2" />
 
       <div className="shell flex flex-col gap-14">

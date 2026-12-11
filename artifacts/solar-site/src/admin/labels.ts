@@ -37,7 +37,8 @@ const FIELD_LABELS: Record<string, string> = {
   texto: "Texto",
   sol: "Destaque (botões)",
   ouro: "Segunda cor quente (gradientes)",
-  agua: "Azul (água e brilhos frios)",
+  agua: "Azul (tecnologia e céu limpo)",
+  eco: "Verde (economia e sustentabilidade)",
   // Comuns
   eyebrow: "Chamada acima do título",
   title: "Título",

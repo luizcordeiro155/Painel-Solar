@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
-import "@fontsource-variable/bricolage-grotesque/wdth.css";
-import "@fontsource-variable/instrument-sans/wght.css";
+import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource-variable/archivo/wdth-italic.css";
+import "@fontsource-variable/plus-jakarta-sans/wght.css";
 import App from "./App";
 import "./index.css";
 import "./adminLoginEnhancer";

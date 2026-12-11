@@ -13,7 +13,7 @@ type WordBandProps = {
  * Faixa de palavras gigantes correndo sem parar, alternando letra cheia e
  * letra só de contorno. Decorativa: o mesmo texto já existe na página.
  */
-export default function WordBand({ words, duration = 38, reverse = false, className }: WordBandProps) {
+export default function WordBand({ words, duration = 100, reverse = false, className }: WordBandProps) {
   const list = words.map((word) => word?.trim()).filter(Boolean);
   if (!list.length) return null;
 

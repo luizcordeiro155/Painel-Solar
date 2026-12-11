@@ -15,11 +15,11 @@ export default function About() {
   if (!about) return null;
 
   return (
-    <Section id="sobre" edit="about">
+    <Section tone="ceu" id="sobre" edit="about">
       <Glow color="var(--c-agua)" strength={0.2} className="-left-[30vmin] top-[5%] h-[110vmin] w-[110vmin]" />
 
       <div className="shell grid items-center gap-12 lg:grid-cols-12 lg:gap-20">
-        <Reveal className="relative lg:col-span-5">
+        <Reveal className="reveal-clip relative lg:col-span-5">
           <Picture
             src={about.image}
             alt={about.imageAlt}

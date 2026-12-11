@@ -12,8 +12,8 @@ export default function Band() {
 
   return (
     <div className="relative flex flex-col gap-2 overflow-hidden border-y border-linha py-[clamp(1.25rem,3vw,2.75rem)]">
-      <WordBand words={segments.length ? segments : badges} duration={34} />
-      <WordBand words={badges.length ? badges : segments} duration={42} reverse />
+      <WordBand words={segments.length ? segments : badges} duration={95} />
+      <WordBand words={badges.length ? badges : segments} duration={120} reverse />
     </div>
   );
 }

@@ -29,7 +29,7 @@ export default function HowItWorks() {
   if (!howItWorks) return null;
 
   return (
-    <Section id="como-funciona" edit="howItWorks">
+    <Section tone="ceu" id="como-funciona" edit="howItWorks">
       <div className="hairline absolute inset-x-0 top-0" />
 
       <div className="shell flex flex-col gap-14">

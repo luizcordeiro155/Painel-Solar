@@ -81,7 +81,7 @@ export default function Gallery() {
   const current = open !== null ? projects[open] : null;
 
   return (
-    <Section id="galeria" edit="gallery">
+    <Section tone="chumbo" id="galeria" edit="gallery">
       <div className="hairline absolute inset-x-0 top-0" />
 
       <div className="shell mb-12 flex flex-wrap items-end justify-between gap-8">

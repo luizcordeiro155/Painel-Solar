@@ -11,7 +11,7 @@ export default function Benefits() {
   if (!benefits) return null;
 
   return (
-    <Section id="beneficios" edit="benefits">
+    <Section tone="eco" id="beneficios" edit="benefits">
       <div className="hairline absolute inset-x-0 top-0" />
 
       <div className="shell grid gap-12 lg:grid-cols-12 lg:gap-16">
@@ -31,10 +31,10 @@ export default function Benefits() {
             <Reveal
               as="li"
               key={index}
-              className="group grid gap-2 border-t border-linha py-7 last:border-b sm:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] sm:gap-8"
+              className="row-line group grid gap-2 py-7 sm:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] sm:gap-8"
             >
               <h3
-                className="display t-md transition-colors duration-500 group-hover:text-ouro"
+                className="display t-md transition-colors duration-500 group-hover:text-eco"
                 {...editAttr(`benefits.items.${index}.title`)}
               >
                 {item?.title}

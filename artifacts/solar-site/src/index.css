@@ -45,6 +45,7 @@
   --color-sol: var(--c-sol);
   --color-ouro: var(--c-ouro);
   --color-agua: var(--c-agua);
+  --color-eco: var(--c-eco);
   --color-s1: var(--s1);
   --color-s2: var(--s2);
   --color-s3: var(--s3);
@@ -62,33 +63,39 @@
 }
 
 :root {
-  --app-font-sans: "Instrument Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --app-font-display: "Bricolage Grotesque Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --app-font-sans: "Plus Jakarta Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --app-font-display: "Archivo Variable", "Arial Black", system-ui, sans-serif;
   --app-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --radius: 1rem;
 
   /*
-   * Paleta complementar azul ↔ laranja (temperatura: frio → quente).
-   * 60% fundo azul-noite, 30% superfícies e azul, 10% laranja solar.
+   * Paleta do setor solar (ver src/lib/theme.ts). 60% chumbo, 30% azul, 10% sol; verde só para economia.
    * O provedor de conteúdo sobrescreve estes valores com theme.colors.
    */
-  --c-fundo: #060b16;
-  --c-texto: #fbf4ea;
-  --c-sol: #ff5a1f;
-  --c-ouro: #ffb627;
-  --c-agua: #2b6bff;
-  --ink-on-sol: #060b16;
-  --ink-on-ouro: #060b16;
-  --ink-on-agua: #fbf4ea;
+  --c-fundo: #0b1018;
+  --c-texto: #f6f3ec;
+  --c-sol: #ff6b1a;
+  --c-ouro: #ffc42e;
+  --c-agua: #2e7cf6;
+  --c-eco: #35d07f;
+  --ink-on-sol: #0b1018;
+  --ink-on-ouro: #0b1018;
+  --ink-on-agua: #f6f3ec;
+  --ink-on-eco: #0b1018;
 
-  /* Rampa de superfícies: o fundo clareando aos poucos, levemente azulado */
-  --s1: color-mix(in oklab, var(--c-fundo) 95%, var(--c-texto));
-  --s2: color-mix(in oklab, var(--c-fundo) 91%, var(--c-texto));
-  --s3: color-mix(in oklab, var(--c-fundo) 86%, var(--c-texto));
-  --suave: color-mix(in oklab, var(--c-texto) 68%, var(--c-fundo));
-  --linha: color-mix(in oklab, var(--c-texto) 12%, transparent);
+  /* Chumbo: rampa de superfícies neutras, um fio azuladas, para as cores vivas se destacarem */
+  --chumbo: color-mix(in oklab, var(--c-texto) 55%, var(--c-agua));
+  --s1: color-mix(in oklab, var(--c-fundo) 94%, var(--chumbo));
+  --s2: color-mix(in oklab, var(--c-fundo) 89%, var(--chumbo));
+  --s3: color-mix(in oklab, var(--c-fundo) 82%, var(--chumbo));
+  --suave: color-mix(in oklab, var(--c-texto) 70%, var(--c-fundo));
+  --linha: color-mix(in oklab, var(--chumbo) 16%, transparent);
+  --ceu: color-mix(in oklab, var(--c-agua) 55%, #7fe0ff);
 
-  --grad-sol: linear-gradient(100deg, var(--c-sol), var(--c-ouro));
+  --grad-ceu: linear-gradient(100deg, var(--c-agua), var(--ceu));
+  --grad-eco: linear-gradient(120deg, var(--c-eco), color-mix(in oklab, var(--c-eco) 55%, var(--ceu)));
+
+  --grad-sol: linear-gradient(100deg, var(--c-sol), color-mix(in oklab, var(--c-sol) 45%, var(--c-ouro)) 45%, var(--c-ouro));
   --grad-texto: linear-gradient(
     92deg,
     var(--c-sol),
@@ -101,7 +108,7 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
   /* Tokens shadcn (components/ui e admin) no tema escuro */
-  --background: 222 57% 5%;
+  --background: 217 37% 7%;
   --foreground: 35 68% 95%;
   --card: 222 42% 9%;
   --card-foreground: 35 68% 95%;
@@ -249,17 +256,17 @@
   /* ---------- Tipografia ---------- */
   .display {
     font-family: var(--font-display);
-    font-weight: 750;
-    font-stretch: 92%;
-    line-height: 0.98;
-    letter-spacing: -0.035em;
+    font-weight: 780;
+    font-stretch: 108%;
+    line-height: 1;
+    letter-spacing: -0.028em;
     overflow-wrap: break-word;
     text-wrap: balance;
   }
 
   .t-hero { font-size: clamp(1.8rem, min(10.5vw, 7.4svh), 5rem); }
   @media (min-width: 1024px) {
-    .t-hero { font-size: clamp(3rem, min(6.3vw, 12.5svh), 8.5rem); }
+    .t-hero { font-size: clamp(2.6rem, min(5.1vw, 11svh), 7.25rem); }
   }
   .t-xl { font-size: clamp(2.25rem, 5.6vw, 6rem); }
   .t-lg { font-size: clamp(1.75rem, 3.4vw, 3.25rem); }
@@ -300,8 +307,8 @@
     width: 0.5em;
     height: 0.5em;
     border-radius: 999px;
-    background: var(--grad-sol);
-    box-shadow: 0 0 12px 2px color-mix(in oklab, var(--c-sol) 70%, transparent);
+    background: var(--acc-grad, var(--grad-sol));
+    box-shadow: 0 0 12px 2px color-mix(in oklab, var(--acc, var(--c-sol)) 70%, transparent);
   }
 
   /* ---------- Botões ---------- */
@@ -412,9 +419,10 @@
     margin-top: 0.15em;
     border-radius: 999px;
     background:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23060b16' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E")
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b1018' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E")
         center / 62% no-repeat,
-      var(--grad-sol);
+      var(--grad-eco);
+    box-shadow: 0 0 14px -2px color-mix(in oklab, var(--c-eco) 60%, transparent);
   }
 
   .rail {
@@ -482,8 +490,8 @@
     display: flex;
     gap: 0.14em;
     font-size: var(--bm);
-    font-weight: 800;
-    font-stretch: 100%;
+    font-weight: 850;
+    font-stretch: 112%;
     font-style: italic;
     line-height: 0.92;
     letter-spacing: -0.03em;
@@ -574,9 +582,11 @@
     background: var(--grad-sol);
   }
 
+  /* Preenchimento na cor do fundo pintado por cima do traço: some com as linhas internas das letras */
   .wordband-word.is-outline {
-    color: transparent;
-    -webkit-text-stroke: 1.5px color-mix(in oklab, var(--c-ouro) 80%, transparent);
+    color: var(--c-fundo);
+    -webkit-text-stroke: 3px color-mix(in oklab, var(--c-ouro) 85%, var(--c-fundo));
+    paint-order: stroke fill;
   }
 
   html[data-motion="lite"] .wordband-track { animation: none; }
@@ -645,7 +655,7 @@
   }
 
   /* ---------- Topo: logo 3D e foto ---------- */
-  .hero-stage { perspective: 1600px; --logo-w: min(64vw, 31svh); }
+  .hero-stage { perspective: 1600px; --logo-w: min(58vw, 27svh); }
   @media (min-width: 1024px) {
     .hero-stage { --logo-w: min(31vw, 62svh); }
   }
@@ -916,4 +926,152 @@
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* =====================================================================
+   Atmosfera de cor por seção + refinamento das animações
+   ===================================================================== */
+@layer components {
+  /* Cada seção tem um clima: o véu de cor nasce e some nas bordas, então uma seção funde na outra */
+  .sec[data-tone]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background: var(--tone-bg);
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 16%, #000 84%, transparent);
+    mask-image: linear-gradient(180deg, transparent, #000 16%, #000 84%, transparent);
+  }
+
+  .sec[data-tone="ceu"] {
+    --acc: var(--c-agua);
+    --tone-bg:
+      radial-gradient(70% 60% at 8% 12%, color-mix(in oklab, var(--c-agua) 22%, transparent), transparent 70%),
+      radial-gradient(50% 45% at 96% 88%, color-mix(in oklab, var(--ceu) 10%, transparent), transparent 70%),
+      linear-gradient(180deg, color-mix(in oklab, var(--c-agua) 7%, var(--c-fundo)), var(--c-fundo));
+  }
+
+  .sec[data-tone="sol"] {
+    --tone-bg:
+      radial-gradient(60% 55% at 92% 10%, color-mix(in oklab, var(--c-ouro) 13%, transparent), transparent 70%),
+      radial-gradient(70% 60% at 0% 100%, color-mix(in oklab, var(--c-sol) 15%, transparent), transparent 70%),
+      linear-gradient(180deg, color-mix(in oklab, var(--c-sol) 4%, var(--c-fundo)), var(--c-fundo));
+  }
+
+  .sec[data-tone="eco"] {
+    --acc: var(--c-eco);
+    --acc-grad: var(--grad-eco);
+    --tone-bg:
+      radial-gradient(65% 60% at 100% 20%, color-mix(in oklab, var(--c-eco) 14%, transparent), transparent 70%),
+      radial-gradient(55% 50% at 0% 90%, color-mix(in oklab, var(--c-agua) 12%, transparent), transparent 70%),
+      linear-gradient(180deg, color-mix(in oklab, var(--c-eco) 4%, var(--c-fundo)), var(--c-fundo));
+  }
+
+  .sec[data-tone="chumbo"] {
+    --tone-bg:
+      radial-gradient(80% 70% at 50% 0%, color-mix(in oklab, var(--chumbo) 9%, transparent), transparent 70%),
+      linear-gradient(180deg, var(--s1), var(--c-fundo));
+  }
+
+  /* Linha de cada item: desenha da esquerda, com a cor de acento da seção na ponta */
+  .row-line { position: relative; }
+  .row-line::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 1px;
+    background: linear-gradient(90deg, var(--acc, var(--c-ouro)), var(--linha) 28%, var(--linha));
+    transform-origin: left;
+    transition: transform 1.5s var(--ease-out) var(--reveal-delay, 0ms);
+  }
+
+  /* Barra dos números: cresce de cima para baixo, do sol para o azul */
+  .num-bar { position: relative; }
+  .num-bar::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 2px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, var(--c-ouro), var(--c-sol) 40%, color-mix(in oklab, var(--c-agua) 60%, transparent));
+    transform-origin: top;
+    transition: transform 1.4s var(--ease-out) var(--reveal-delay, 0ms);
+  }
+
+  /* Botão principal: o gradiente desliza no hover */
+  .btn-primary {
+    background-image: linear-gradient(100deg, var(--c-sol), var(--c-ouro) 50%, var(--c-sol));
+    background-size: 220% 100%;
+    background-position: 0% 0;
+    transition:
+      transform 0.45s var(--ease-out),
+      box-shadow 0.45s var(--ease-out),
+      background-position 0.9s var(--ease-out);
+  }
+  @media (hover: hover) {
+    .btn-primary:hover { background-position: 100% 0; }
+  }
+
+  /* Perguntas frequentes: abre e fecha deslizando (onde o navegador permite) */
+  @supports (interpolate-size: allow-keywords) {
+    .faq-item { interpolate-size: allow-keywords; }
+    .faq-item::details-content {
+      block-size: 0;
+      overflow: clip;
+      opacity: 0;
+      transition: block-size 0.55s var(--ease-out), opacity 0.4s, content-visibility 0.55s allow-discrete;
+    }
+    .faq-item[open]::details-content { block-size: auto; opacity: 1; }
+  }
+}
+
+@layer utilities {
+  /* Entrada mais macia no modo completo: sobe, firma a escala e ganha foco */
+  html[data-motion="full"] [data-reveal] {
+    transition:
+      opacity 1s var(--ease-out) var(--reveal-delay, 0ms),
+      transform 1.25s var(--ease-out) var(--reveal-delay, 0ms),
+      filter 1s var(--ease-out) var(--reveal-delay, 0ms),
+      clip-path 1.4s var(--ease-out) var(--reveal-delay, 0ms);
+  }
+  html[data-motion="full"] [data-reveal]:not(.is-in):not(.spot) { filter: blur(8px); }
+
+  /* Imagem que se abre como uma cortina */
+  html[data-motion="full"] [data-reveal].reveal-clip { clip-path: inset(0 round 2rem); }
+  html[data-motion="full"] [data-reveal].reveal-clip:not(.is-in) {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    clip-path: inset(18% 12% 18% 12% round 2rem);
+  }
+
+  html[data-motion="full"] [data-reveal].row-line:not(.is-in)::before,
+  html[data-motion="full"] [data-reveal].num-bar:not(.is-in)::before { transform: scaleX(0); }
+  html[data-motion="full"] [data-reveal].num-bar:not(.is-in)::before { transform: scaleY(0); }
+
+  /* Títulos em gradiente: a luz passeia devagar pela linha */
+  html[data-motion="full"] .split .grad-text {
+    background-size: 220% 100%;
+    animation: grad-pan 9s ease-in-out infinite alternate;
+  }
+
+  html[data-motion="full"] .tag::before { animation: tag-pulse 2.8s ease-in-out infinite; }
+
+  html[data-preview] [data-reveal],
+  html[data-preview] [data-reveal]::before {
+    filter: none !important;
+    clip-path: none !important;
+    transform: none !important;
+  }
+}
+
+@keyframes grad-pan {
+  from { background-position: 0% 0; }
+  to { background-position: 100% 0; }
+}
+
+@keyframes tag-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.35); opacity: 0.75; }
 }

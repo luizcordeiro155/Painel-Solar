@@ -11,10 +11,10 @@ export default function Numbers() {
   if (!items.length) return null;
 
   return (
-    <Section edit="numbers" className="!py-[clamp(3.5rem,7vw,7rem)]">
+    <Section tone="chumbo" edit="numbers" className="!py-[clamp(3.5rem,7vw,7rem)]">
       <dl className="shell grid grid-cols-2 gap-x-6 gap-y-12 lg:grid-cols-4">
         {items.map((item, index) => (
-          <Reveal key={index} delay={index * 90} className="flex flex-col-reverse gap-3 border-l border-linha pl-5 sm:pl-7">
+          <Reveal key={index} delay={index * 90} className="num-bar flex flex-col-reverse gap-3 pl-5 sm:pl-7">
             <dt className="text-[0.95rem] text-suave" {...editAttr(`numbers.${index}.label`)}>
               {item?.label}
             </dt>
