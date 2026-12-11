@@ -3,21 +3,20 @@ import { editAttr } from "@/lib/previewBridge";
 import { useScrollScene } from "@/lib/scroll";
 import { useSiteContent, useWhatsApp } from "@/lib/siteContent";
 import Glow from "./Glow";
-import HeroLogo, { type HeroProgress } from "./HeroLogo";
+import HeroLogo from "./HeroLogo";
 import Picture from "./Picture";
 import SplitTitle from "./motion/SplitTitle";
 
 /**
- * Cena de abertura: a logo da WM Solares, em 3D, se monta ao lado do título.
- * Ao rolar, ela se desmonta (o sol sobe, as letras abrem, a placa vem para a
- * frente) e a foto de uma instalação real sobe por trás, inclinada, até assentar.
+ * Cena de abertura: a logo oficial da WM Solares ao lado do título. Ao rolar,
+ * ela cresce e some, e a foto de uma instalação real sobe por trás, inclinada,
+ * até assentar.
  */
 export default function Hero() {
   const { hero, contact, brand } = useSiteContent();
   const whatsapp = useWhatsApp();
   const badges: string[] = Array.isArray(hero?.badges) ? hero.badges.filter(Boolean) : [];
   const sceneRef = useRef<HTMLElement>(null);
-  const progress = useRef<HeroProgress>({ value: 0 });
 
   useScrollScene(sceneRef, ({ gsap }, root) => {
     const q = gsap.utils.selector(root);
@@ -30,7 +29,6 @@ export default function Hero() {
           start: "top top",
           end: "bottom bottom",
           scrub: true,
-          onUpdate: (self) => (progress.current.value = self.progress),
         },
       })
       .to(q(".hero-copy"), { yPercent: -10, autoAlpha: 0, duration: 0.22 }, 0.03)
@@ -41,7 +39,8 @@ export default function Hero() {
         { yPercent: 0, rotateX: 0, scale: 1, ease: "power2.out", duration: 0.46 },
         0.34,
       )
-      .to(q(".hero-logo"), { autoAlpha: 0, duration: 0.16 }, 0.62)
+      .to(q(".hero-logo-image"), { scale: 1.5, yPercent: -18, rotate: -6, ease: "power1.in", duration: 0.4 }, 0.02)
+      .to(q(".hero-logo-image"), { autoAlpha: 0, duration: 0.14 }, 0.3)
       .fromTo(q(".hero-photo-img"), { scale: 1.25 }, { scale: 1, duration: 0.5 }, 0.34)
       .fromTo(q(".hero-photo-caption > *"), { y: 40, autoAlpha: 0 }, { y: 0, autoAlpha: 1, stagger: 0.04, duration: 0.14 }, 0.76);
   });
@@ -82,7 +81,7 @@ export default function Hero() {
           className="hero-horizon pulse-glow -bottom-[70vmin] left-[62%] h-[150vmin] w-[190vmin] -translate-x-1/2"
         />
 
-        <HeroLogo logo={brand?.logo} progress={progress} />
+        <HeroLogo logo={brand?.logo} alt={brand?.name} />
 
         <div className="hero-copy shell relative z-10 flex flex-1 flex-col items-center justify-end gap-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-24 text-center lg:items-start lg:justify-center lg:pb-10 lg:text-left">
           {hero?.socialProof && (
@@ -99,7 +98,7 @@ export default function Hero() {
             grad2
             edit1="hero.titleLine1"
             edit2="hero.titleLine2"
-            className="max-w-[11em] lg:max-w-[min(9.5em,56vw)]"
+            className="max-w-[11em] lg:max-w-[min(9.5em,54vw)]"
           />
 
           {hero?.description && (

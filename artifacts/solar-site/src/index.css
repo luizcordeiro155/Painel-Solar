@@ -586,23 +586,81 @@
   .hero-photo-wrap { perspective: 1400px; }
   .hero-photo { transform-origin: 50% 100%; will-change: transform; }
 
-  /* Imagem da logo (modo leve / sem WebGL): o fundo escuro some no fundo da página */
+  /* A logo oficial: o fundo escuro do arquivo some no fundo da página (screen) */
   .hero-logo-image {
-    left: 50%;
-    top: 5.5rem;
-    width: min(62vw, 30svh);
-    translate: -50% 0;
+    position: absolute;
+    /* Sem translate/scale aqui: a animação de rolagem (GSAP) controla o transform deste elemento */
+    --logo-w: min(64vw, 31svh);
+    left: calc(50% - var(--logo-w) / 2);
+    top: 5.25rem;
+    width: var(--logo-w);
+    aspect-ratio: 1;
+    perspective: 900px;
     mix-blend-mode: screen;
-    mask-image: radial-gradient(circle, #000 52%, transparent 72%);
   }
 
   @media (min-width: 1024px) {
     .hero-logo-image {
-      left: 75%;
-      top: 50%;
-      width: min(38vw, 62svh);
-      translate: -50% -50%;
+      --logo-w: min(31vw, 62svh);
+      left: calc(80% - var(--logo-w) / 2);
+      top: calc(52% - var(--logo-w) / 2);
     }
+  }
+
+  .hero-logo-tilt {
+    position: relative;
+    height: 100%;
+    transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    transition: transform 0.5s var(--ease-out);
+    mask-image: radial-gradient(circle, #000 54%, transparent 71%);
+  }
+
+  .hero-logo-picture { height: 100%; width: 100%; }
+
+  /* Raios de luz girando por trás */
+  .hero-logo-rays {
+    position: absolute;
+    inset: -22%;
+    border-radius: 50%;
+    background: repeating-conic-gradient(
+      from 0deg,
+      color-mix(in oklab, var(--c-ouro) 30%, transparent) 0deg 5deg,
+      transparent 5deg 22.5deg
+    );
+    mask-image: radial-gradient(circle, transparent 34%, #000 46%, transparent 70%);
+    opacity: 0.32;
+  }
+
+  /* Brilho que atravessa a logo */
+  .hero-logo-sheen {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 42%, rgb(255 255 255 / 0.5) 50%, transparent 58%);
+    background-size: 300% 100%;
+    background-position: 120% 0;
+    mix-blend-mode: overlay;
+  }
+
+  html[data-motion="full"] .hero-logo-tilt { animation: logo-in 1.5s var(--ease-out) backwards; }
+  html[data-motion="full"] .hero-logo-rays { animation: logo-rays 46s linear infinite; }
+  html[data-motion="full"] .hero-logo-picture { animation: logo-float 7s ease-in-out infinite; }
+  html[data-motion="full"] .hero-logo-sheen { animation: logo-sheen 6.5s ease-in-out 1.6s infinite; }
+
+  @keyframes logo-in {
+    from { opacity: 0; scale: 0.6; rotate: -14deg; filter: blur(14px) brightness(2.2); }
+    to { opacity: 1; scale: 1; rotate: 0deg; filter: none; }
+  }
+
+  @keyframes logo-rays { to { rotate: 360deg; } }
+
+  @keyframes logo-float {
+    0%, 100% { translate: 0 -1.6%; scale: 1; }
+    50% { translate: 0 1.6%; scale: 1.025; }
+  }
+
+  @keyframes logo-sheen {
+    0%, 60% { background-position: 120% 0; }
+    100% { background-position: -40% 0; }
   }
 
   html[data-motion="lite"] .hero-stage { min-height: 100svh; }
