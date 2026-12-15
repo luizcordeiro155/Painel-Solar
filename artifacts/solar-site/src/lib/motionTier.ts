@@ -11,14 +11,17 @@ export type MotionEnv = {
 };
 
 /**
- * "lite" tira paralaxe, cartões grudados e animações contínuas. Entra quando o
- * usuário pede menos movimento, quer economizar dados, o aparelho declara pouca
- * memória/núcleos, ou na prévia do admin.
+ * "lite" tira paralaxe, cenas presas e animações contínuas. Entra só quando o
+ * usuário pede menos movimento, o aparelho é de entrada (2 GB ou menos) ou na
+ * prévia do admin.
+ *
+ * Núcleos e economia de dados não entram na conta: o iPhone sempre informa 2
+ * núcleos e um Android comum de 4 a 6 GB informa "4", então essas pistas
+ * desligavam as animações em quase todo celular.
  */
 export function detectMotionTier(env: MotionEnv): MotionTier {
-  if (env.preview || env.reducedMotion || env.saveData) return "lite";
-  if (typeof env.deviceMemory === "number" && env.deviceMemory <= 4) return "lite";
-  if (typeof env.hardwareConcurrency === "number" && env.hardwareConcurrency <= 4) return "lite";
+  if (env.preview || env.reducedMotion) return "lite";
+  if (typeof env.deviceMemory === "number" && env.deviceMemory <= 2) return "lite";
   return "full";
 }
 

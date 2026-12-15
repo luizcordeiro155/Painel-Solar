@@ -52,10 +52,25 @@ export function loadScrollKit(): Promise<ScrollKit> | null {
   return kitPromise;
 }
 
+/** Leva a página a uma posição na hora, sem animação (a rolagem suave acompanha). */
+export function jumpTo(top: number) {
+  if (lenisInstance) lenisInstance.scrollTo(top, { immediate: true, force: true });
+  else window.scrollTo({ top, behavior: "instant" });
+}
+
+let navigatingUntil = 0;
+
+/** Verdadeiro enquanto um link do menu está levando a página até uma seção. */
+export function isNavigating() {
+  return performance.now() < navigatingUntil;
+}
+
 /** Pausa/retoma a rolagem (ex.: menu de tela cheia ou visualizador abertos). */
 export function lockScroll(locked: boolean) {
   if (locked) lenisInstance?.stop();
   else lenisInstance?.start();
+  // Sem o Lenis (modo leve) quem segura a página é esta classe.
+  document.documentElement.classList.toggle("scroll-locked", locked);
   document.body.style.overflow = locked ? "hidden" : "";
 }
 
@@ -95,7 +110,29 @@ export function useScrollScene<T extends HTMLElement>(
 
 /** Luz que acompanha o ponteiro nos elementos .spot (um único ouvinte para a página). */
 export function initSpotlight() {
-  if (typeof window === "undefined" || !window.matchMedia?.("(hover: hover)").matches) return;
+  if (typeof window === "undefined") return;
+
+  // Telas de toque: a luz acende onde o dedo encostou e se apaga sozinha.
+  if (!window.matchMedia?.("(hover: hover)").matches) {
+    const timers = new WeakMap<HTMLElement, number>();
+
+    window.addEventListener(
+      "pointerdown",
+      (event) => {
+        const target = (event.target as Element | null)?.closest?.<HTMLElement>(".spot");
+        if (!target) return;
+
+        const rect = target.getBoundingClientRect();
+        target.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+        target.style.setProperty("--my", `${event.clientY - rect.top}px`);
+        target.classList.add("is-touched");
+        window.clearTimeout(timers.get(target));
+        timers.set(target, window.setTimeout(() => target.classList.remove("is-touched"), 900));
+      },
+      { passive: true },
+    );
+    return;
+  }
 
   let frame = 0;
   let last: PointerEvent | null = null;
@@ -151,8 +188,10 @@ export function scrollToSection(hash: string, attempt = 0) {
   }
 
   const distance = Math.abs(top - window.scrollY);
+  const duration = Math.min(1.8, 0.7 + distance / 9000);
+  navigatingUntil = performance.now() + duration * 1000 + 200;
   lenisInstance.scrollTo(top, {
-    duration: Math.min(1.8, 0.7 + distance / 9000),
+    duration,
     easing: (t: number) => 1 - Math.pow(1 - t, 4),
     force: true,
     onComplete: () => {

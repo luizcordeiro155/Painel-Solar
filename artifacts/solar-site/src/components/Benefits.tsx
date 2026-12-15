@@ -1,7 +1,9 @@
 import { editAttr } from "@/lib/previewBridge";
 import { useSiteContent } from "@/lib/siteContent";
+import { symbolFor } from "@/lib/symbols";
 import Section from "./Section";
 import SectionHead from "./SectionHead";
+import Symbol from "./Symbol";
 import Reveal from "./motion/Reveal";
 
 export default function Benefits() {
@@ -31,15 +33,19 @@ export default function Benefits() {
             <Reveal
               as="li"
               key={index}
-              className="row-line group grid gap-2 py-7 sm:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] sm:gap-8"
+              className="row-line group grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 py-7 sm:grid-cols-[auto_minmax(0,5fr)_minmax(0,7fr)] sm:gap-x-6"
             >
+              <Symbol
+                name={symbolFor("benefit", item?.title, index)}
+                className="row-span-2 [--acc:var(--c-eco)] sm:row-span-1"
+              />
               <h3
-                className="display t-md transition-colors duration-500 group-hover:text-eco"
+                className="display t-md self-center transition-colors duration-500 group-hover:text-eco sm:self-start"
                 {...editAttr(`benefits.items.${index}.title`)}
               >
                 {item?.title}
               </h3>
-              <p className="text-suave" {...editAttr(`benefits.items.${index}.description`)}>
+              <p className="col-start-2 text-suave sm:col-start-3" {...editAttr(`benefits.items.${index}.description`)}>
                 {item?.description}
               </p>
             </Reveal>
