@@ -227,7 +227,7 @@ export default function FieldEditor({ name, value, path, actions, hideLabel = fa
     );
   }
 
-  const long = value.length > 70 || ["description", "text", "content", "answer", "paragraph1", "paragraph2", "intro"].includes(name);
+  const long = value.length > 70 || ["description", "text", "content", "answer", "paragraph1", "paragraph2", "intro", "story", "endText"].includes(name);
 
   return (
     <div data-field={pathKey} className="flex flex-col gap-1.5">

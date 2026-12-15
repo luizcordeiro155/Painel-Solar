@@ -8,12 +8,21 @@ describe("detectMotionTier", () => {
   it("respeita o pedido de menos movimento", () => {
     expect(detectMotionTier({ reducedMotion: true, deviceMemory: 8, hardwareConcurrency: 8 })).toBe("lite");
   });
-  it("economia de dados liga o modo leve", () => {
-    expect(detectMotionTier({ reducedMotion: false, saveData: true })).toBe("lite");
+  it("iPhone (que sempre informa 2 núcleos) recebe movimento completo", () => {
+    expect(detectMotionTier({ reducedMotion: false, hardwareConcurrency: 2 })).toBe("full");
   });
-  it("pouca memória ou poucos núcleos ligam o modo leve", () => {
-    expect(detectMotionTier({ reducedMotion: false, deviceMemory: 4 })).toBe("lite");
-    expect(detectMotionTier({ reducedMotion: false, hardwareConcurrency: 4 })).toBe("lite");
+  it("celular Android comum (informa 4 GB) recebe movimento completo", () => {
+    expect(detectMotionTier({ reducedMotion: false, deviceMemory: 4, hardwareConcurrency: 8 })).toBe("full");
+  });
+  it("notebook de 4 núcleos recebe movimento completo", () => {
+    expect(detectMotionTier({ reducedMotion: false, deviceMemory: 8, hardwareConcurrency: 4 })).toBe("full");
+  });
+  it("economia de dados não tira as animações", () => {
+    expect(detectMotionTier({ reducedMotion: false, saveData: true, deviceMemory: 8 })).toBe("full");
+  });
+  it("só aparelho de entrada (2 GB ou menos) cai no modo leve", () => {
+    expect(detectMotionTier({ reducedMotion: false, deviceMemory: 2, hardwareConcurrency: 8 })).toBe("lite");
+    expect(detectMotionTier({ reducedMotion: false, deviceMemory: 1 })).toBe("lite");
   });
   it("navegador que não informa nada recebe movimento completo", () => {
     expect(detectMotionTier({ reducedMotion: false })).toBe("full");

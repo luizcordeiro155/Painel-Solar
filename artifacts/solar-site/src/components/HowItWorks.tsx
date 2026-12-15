@@ -3,8 +3,10 @@ import { motionTier } from "@/lib/motionTier";
 import { editAttr } from "@/lib/previewBridge";
 import { useScrollScene } from "@/lib/scroll";
 import { useSiteContent } from "@/lib/siteContent";
+import { symbolFor } from "@/lib/symbols";
 import Section from "./Section";
 import SectionHead from "./SectionHead";
+import Symbol from "./Symbol";
 import Reveal from "./motion/Reveal";
 
 export default function HowItWorks() {
@@ -63,9 +65,12 @@ export default function HowItWorks() {
                   aria-hidden="true"
                   className="absolute -left-10 top-1 h-5 w-5 rounded-full border-4 border-fundo bg-[image:var(--grad-sol)] shadow-[0_0_18px_2px_color-mix(in_oklab,var(--c-sol)_70%,transparent)] lg:-top-12 lg:left-0"
                 />
-                <span className="display grad-text w-fit text-[clamp(2.5rem,4vw,4rem)] leading-none">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
+                <div className="flex items-center gap-4">
+                  <span className="display grad-text w-fit text-[clamp(2.5rem,4vw,4rem)] leading-none">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <Symbol name={symbolFor("step", step?.title, index)} className="[--acc:var(--c-sol)]" />
+                </div>
                 <h3 className="display t-md" {...editAttr(`howItWorks.steps.${index}.title`)}>
                   {step?.title}
                 </h3>

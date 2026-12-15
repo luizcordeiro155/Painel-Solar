@@ -1,13 +1,21 @@
-import { useRef, type CSSProperties } from "react";
-import { editAttr } from "@/lib/previewBridge";
+import { lazy, Suspense, useRef, useState, type CSSProperties } from "react";
+import { PREVIEW_MODE, editAttr } from "@/lib/previewBridge";
 import { useScrollScene } from "@/lib/scroll";
 import { useSiteContent, useWhatsApp } from "@/lib/siteContent";
+import { symbolFor, systemKind } from "@/lib/symbols";
 import Glow from "./Glow";
 import Section from "./Section";
 import SectionHead from "./SectionHead";
+import Symbol, { SymbolGlyph } from "./Symbol";
 import Reveal from "./motion/Reveal";
+import type { ExplainContent } from "./systems/SystemExplainer";
+import SystemScene from "./systems/SystemScene";
 
-type System = { title?: string; description?: string; tag?: string; button?: string };
+// A explicação animada só é baixada quando alguém demonstra interesse no botão.
+const loadExplainer = () => import("./systems/SystemExplainer");
+const SystemExplainer = lazy(loadExplainer);
+
+type System = { title?: string; description?: string; tag?: string; button?: string; explain?: ExplainContent };
 type Specialized = { title?: string; description?: string };
 
 /** Cada sistema ganha o seu próprio mundo de cor, sempre dentro da paleta. */
@@ -22,10 +30,16 @@ export default function Services() {
   const { services, contact } = useSiteContent();
   const whatsapp = useWhatsApp();
   const sceneRef = useRef<HTMLDivElement>(null);
+  const [explaining, setExplaining] = useState<number | null>(null);
 
   const segments: string[] = Array.isArray(services?.segments) ? services.segments.filter(Boolean) : [];
   const systems: System[] = Array.isArray(services?.systems) ? services.systems : [];
   const specialized: Specialized[] = Array.isArray(services?.specialized) ? services.specialized : [];
+
+  const quoteLink = (system: System | undefined) =>
+    whatsapp(`${contact?.whatsappMessageServices || ""} ${system?.title ? `(${system.title})` : ""}`.trim());
+  const explained = explaining === null ? undefined : systems[explaining];
+  const explainedKind = systemKind(explained?.title);
 
   // Em telas largas a rolagem vertical vira horizontal: os sistemas passam um a um.
   useScrollScene(
@@ -81,7 +95,8 @@ export default function Services() {
         {segments.length > 0 && (
           <Reveal as="ul" delay={200} className="flex flex-wrap gap-2" {...editAttr("services.segments")}>
             {segments.map((segment, index) => (
-              <li key={`${segment}-${index}`} className="chip">
+              <li key={`${segment}-${index}`} className="chip gap-2 !pl-3">
+                <SymbolGlyph name={symbolFor("segment", segment, index)} size={1.3} />
                 {segment}
               </li>
             ))}
@@ -95,7 +110,7 @@ export default function Services() {
           data-pin="lg"
           className="scene mt-12 lg:mt-0"
         >
-          <div className="scene-pin flex !min-h-0 flex-col justify-center gap-8 lg:gap-10">
+          <div className="scene-pin rail-scope flex !min-h-0 flex-col justify-center gap-8 lg:gap-10">
             {services?.systemsTitle && (
               <h3 className="shell display t-lg" {...editAttr("services.systemsTitle")}>
                 {services.systemsTitle}
@@ -103,7 +118,9 @@ export default function Services() {
             )}
 
             <ul className="rail" {...editAttr("services.systems")}>
-              {systems.map((system, index) => (
+              {systems.map((system, index) => {
+                const kind = systemKind(system?.title);
+                return (
                 <li
                   key={index}
                   className="relative flex min-h-[26rem] w-[min(86vw,46rem)] flex-col justify-between gap-10 overflow-hidden rounded-[clamp(1.5rem,2.6vw,2.5rem)] border border-linha p-[clamp(1.5rem,3vw,3rem)] lg:h-[min(62svh,36rem)] lg:w-[min(64vw,60rem)]"
@@ -127,17 +144,20 @@ export default function Services() {
                     }}
                   />
 
-                  {system?.tag ? (
-                    <p className="chip relative w-fit" {...editAttr(`services.systems.${index}.tag`)}>
-                      {system.tag}
-                    </p>
-                  ) : (
-                    <span />
-                  )}
+                  {/* O equipamento do sistema, desenhado diante do seu sol */}
+                  {kind && <SystemScene kind={kind} variant="poster" className="sys-art" />}
 
-                  <div className="relative flex max-w-[34rem] flex-col gap-4">
+                  <div className={kind ? "sys-top" : undefined}>
+                    {system?.tag && (
+                      <p className="chip relative w-fit" {...editAttr(`services.systems.${index}.tag`)}>
+                        {system.tag}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className={`relative flex max-w-[34rem] flex-col gap-4 ${kind ? "sm:max-w-[min(34rem,54%)]" : ""}`}>
                     <h4
-                      className="display text-[clamp(2rem,4.2vw,4.25rem)]"
+                      className={`display text-[clamp(2rem,4.2vw,4.25rem)] ${kind ? "sm:text-[clamp(2rem,3.9vw,3.5rem)]" : ""}`}
                       {...editAttr(`services.systems.${index}.title`)}
                     >
                       {system?.title}
@@ -148,25 +168,58 @@ export default function Services() {
                     >
                       {system?.description}
                     </p>
-                    {system?.button && (
-                      <a
-                        href={whatsapp(
-                          `${contact?.whatsappMessageServices || ""} ${system?.title ? `(${system.title})` : ""}`.trim(),
-                        )}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn btn-ghost mt-2 w-fit !bg-fundo/40"
-                        {...editAttr(`services.systems.${index}.button`)}
-                      >
-                        {system.button}
-                      </a>
-                    )}
+                    {system?.button &&
+                      (kind && !PREVIEW_MODE ? (
+                        // Sistema conhecido: o botão abre a explicação animada, que termina no WhatsApp.
+                        <button
+                          type="button"
+                          aria-haspopup="dialog"
+                          className="btn btn-ghost mt-2 w-fit !bg-fundo/40"
+                          onPointerEnter={loadExplainer}
+                          onFocus={loadExplainer}
+                          onClick={() => setExplaining(index)}
+                        >
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M8 5.5l11 6.5-11 6.5z" />
+                          </svg>
+                          {system.button}
+                        </button>
+                      ) : (
+                        <a
+                          href={quoteLink(system)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn-ghost mt-2 w-fit !bg-fundo/40"
+                          {...editAttr(`services.systems.${index}.button`)}
+                        >
+                          {system.button}
+                        </a>
+                      ))}
                   </div>
                 </li>
-              ))}
+                );
+              })}
             </ul>
+            {systems.length > 1 && (
+              <div className="rail-bar -mt-4 lg:-mt-5" aria-hidden="true">
+                <span />
+              </div>
+            )}
           </div>
         </div>
+      )}
+
+      {explaining !== null && explained && explainedKind && (
+        <Suspense fallback={null}>
+          <SystemExplainer
+            kind={explainedKind}
+            title={explained.title || ""}
+            explain={explained.explain}
+            href={quoteLink(explained)}
+            world={WORLDS[explaining % WORLDS.length]}
+            onClose={() => setExplaining(null)}
+          />
+        </Suspense>
       )}
 
       {specialized.length > 0 && (
@@ -179,6 +232,7 @@ export default function Services() {
           <ul className="grid gap-4 md:grid-cols-3" {...editAttr("services.specialized")}>
             {specialized.map((item, index) => (
               <Reveal as="li" key={index} delay={index * 90} className="panel spot flex flex-col gap-3">
+                <Symbol name={symbolFor("service", item?.title, index)} className="mb-2" />
                 <h4 className="display t-md" {...editAttr(`services.specialized.${index}.title`)}>
                   {item?.title}
                 </h4>
